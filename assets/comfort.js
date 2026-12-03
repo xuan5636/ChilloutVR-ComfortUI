@@ -1,4 +1,4 @@
-/* Comfort UI 0.6.3. System labels are local; optional content translation runs only on request. */
+/* Comfort UI 0.6.10. System labels are local; optional content translation runs only on request. */
 (function () {
     'use strict';
     var host = window.__comfortHost || {};
@@ -11,7 +11,7 @@
     var KEY = 'CVR_COMFORT_UI_V1';
     var defaults = { language: 'zh', largeText: false, highContrast: false, reducedMotion: false, motionStyle:'fade', motionSpeed:'normal', theme: true, cameraLayout:true, chatTranslation:true, detailTranslation:true, translationProvider:'google', proxyMode:'system', proxyAddress:'http://127.0.0.1:7890', translationKey:'F8', palette:'graphite', background:'#282c33', panel:'#343a43', accent:'#c1cbdc' };
     Object.assign(defaults,{nameplateTheme:true,chatBubbleTheme:true,sourceLanguage:'auto',aiEndpoint:'https://api.openai.com/v1',aiModel:'',localAcceleration:'cpu',hasAiKey:false});
-    Object.assign(defaults,{keyboardEnabled:true,keyboardSuggestions:true,keyboardSystemInput:true,keyboardLanguages:null,keyboardDefault:''});
+    Object.assign(defaults,{keyboardEnabled:true,keyboardSuggestions:true,keyboardSystemInput:true,keyboardLearning:true,keyboardLanguages:null,keyboardDefault:''});
     var localModelStatus=window.__comfortLocalModelState || ['localIdle',-1];
     var prefs = copy(defaults), root, dock, context, view = 'home', shown = true;
     var mounted = false, observer, translationTimer, currentToast, lastRenderedView;
@@ -20,7 +20,9 @@
     var customPart = 'accent', colourStep = 8;
     var segmentStates=new WeakMap(), segmentMotions=[], segmentFrame=0;
     var hudTimers=[], started=false, microphone, microphoneMove, transitionPickers=[], settingEventsReady=false,quickLabelTimer;
+    var mainMicMuted=null, mainMicFace, mainMicIcon, mainMicLabel;
     var hud, hudScale, hudTextSources=new WeakMap(), hudHooks=[], hudObserver;
+    var support67, confirm67=false, phase67='idle', pending67Timer=0, stopping67=false;
     var palettes = {
         graphite:{background:'#282c33',panel:'#343a43',accent:'#c1cbdc'},
         warm:{background:'#302d29',panel:'#3c3832',accent:'#dfcdb5'},
@@ -54,7 +56,7 @@
             reset: '恢复本模组默认设置', close: '返回常用', applied: '已应用', saved: '已保存到本机', saving: '正在保存…',
             saveFailed: '已应用，但未能保存；重启后可能恢复。',
             unavailable: '当前页面尚未就绪，请稍后再试。', nativeError: '游戏页面暂时无法打开，请使用原有菜单入口。',
-            hint: 'PC · VR', edition: '简洁柔和 · 稳定版 0.6.3',
+            hint: 'PC · VR', edition: '简洁柔和 · 测试版 0.6.10',
             notifications: '通知与其他操作', previewAction: '预览中已打开：',
             previewNote: '界面预览中的示例操作', chinese: '简体中文', english: 'English'
         },
@@ -83,7 +85,7 @@
             reset: 'Reset mod preferences', close: 'Back to quick access', applied: 'Applied', saved: 'Saved on this PC', saving: 'Saving…',
             saveFailed: 'Applied, but could not save. Changes may reset after restart.',
             unavailable: 'This page is not ready yet. Please try again shortly.', nativeError: 'Unable to open the game page. Please use its original menu entry.',
-            hint: 'PC · VR', edition: 'Soft minimal · Stable 0.6.3',
+            hint: 'PC · VR', edition: 'Soft minimal · Test build 0.6.10',
             notifications: 'Notifications and more', previewAction: 'Preview opened: ',
             previewNote: 'Sample action in the interface preview', chinese: '简体中文', english: 'English'
         }
@@ -133,7 +135,7 @@
     function validate(value) {
         var next = copy(defaults);
         if (value && languageCodes.indexOf(value.language)>=0) next.language = value.language;
-        ['keyboardEnabled','keyboardSuggestions','keyboardSystemInput'].forEach(function(key){if(value&&typeof value[key]==='boolean')next[key]=value[key];});
+        ['keyboardEnabled','keyboardSuggestions','keyboardSystemInput','keyboardLearning'].forEach(function(key){if(value&&typeof value[key]==='boolean')next[key]=value[key];});
         if(window.ComfortKeyboardCore){var keyboardConfig=ComfortKeyboardCore.configuration(value&&value.keyboardLanguages,value&&value.keyboardDefault,next.language);next.keyboardLanguages=keyboardConfig.languages;next.keyboardDefault=keyboardConfig.initial;}
         ['largeText','highContrast','reducedMotion','theme','cameraLayout','nameplateTheme','chatBubbleTheme','chatTranslation','detailTranslation'].forEach(function (key) { if (value && typeof value[key] === 'boolean') next[key] = value[key]; });
         if(value && ['fade','slide','zoom','orbit'].indexOf(value.motionStyle)>=0)next.motionStyle=value.motionStyle;
@@ -199,6 +201,19 @@
         if(prefs.reducedMotion || !shown)finishSegmentMotions();
         applyPalette();
     }
+    function installDesktopLoginInput(){
+        if(context!=='login')return;
+        // Keep the game's own fields and focus notifications; their inline
+        // click handler would otherwise open the VR keyboard and lock input.
+        document.addEventListener('click',function(event){
+            if(host.desktopLogin!==true)return;
+            var el=event.target;
+            if(!el||el.tagName!=='INPUT'||(el.type!=='text'&&el.type!=='password'))return;
+            // Preserve normal mouse focus; only skip the inline VR keyboard.
+            // Device information may arrive after this page has initialized.
+            event.stopImmediatePropagation();
+        },true);
+    }
     function rgb(hex) { return [parseInt(hex.substr(1,2),16),parseInt(hex.substr(3,2),16),parseInt(hex.substr(5,2),16)]; }
     function hex(rgbValue) { return '#' + rgbValue.map(function (v) { return ('0' + Math.max(0,Math.min(255,Math.round(v))).toString(16)).slice(-2); }).join(''); }
     function mix(a,b,amount) { var x=rgb(a),y=rgb(b); return hex(x.map(function(v,i){return v+(y[i]-v)*amount;})); }
@@ -254,6 +269,7 @@
         if(!changed){if(remote){saveStatus='saved';updateSaveState();scheduleDiagnostics();}return;}
         if(previous.language!==next.language){var open=document.querySelectorAll('.cu-picker-open');for(var i=0;i<open.length;i++)closePicker(open[i],false);}
         prefs=next;localSave();setAttributes();
+        if(!prefs.theme)stopEaster67(true);
         if(remote)saveStatus='saved';
         else {
             saveStatus=host.native?'saving':'saved';
@@ -265,8 +281,9 @@
             }
         }
         // Only a language change needs to revisit all native system text.
-        if(previous.language!==prefs.language){translateCommon();decorateNativeSettings();}
+        if(previous.language!==prefs.language){translateCommon();decorateNativeSettings();renderMainMicrophone();}
         else if(window.ComfortContent)window.ComfortContent.refresh();
+        if(previous.theme!==prefs.theme)positionMicrophone();
         render();
         if(window.ComfortKeyboard)ComfortKeyboard.configure(prefs);
         if(previous.largeText!==prefs.largeText || previous.language!==prefs.language)scheduleDiagnostics();
@@ -515,15 +532,15 @@
     }
 
     // System text only: login fields, typed text, content names and notifications are excluded.
-    var excludedText='script,style,textarea,input,#comfort-ui,#comfort-translation,#comfort-keybinding,[data-comfort-translation-category],#comfort-dock,.cu-dashboard-heading,[data-comfort-system-label],#avatars .filter-content .filter-option:not([data-comfort-category-label]),#friends .filter-content .filter-option:not([data-comfort-category-label]),#worlds .filter-content .filter-option:not([data-comfort-category-label]),#props .filter-content .filter-option:not([data-comfort-category-label]),.activity-content,.profile-username,#profile-title,#group-name-home,.content-name,.game-greeting,.game-version,.hud-message,.prop-name,.input_mirror,.inputLineBlock,.textarea-title,.textarea-info,.notification .header,.notification .content,.notifier-root';
-    safeSelectors='.toolbar .toolbar-btn,.toolbar #search-btn,#settings .filter-option,#settings .option-caption,#settings .subcategory-name,#settings .subcategory-description,.list-filter h1,.content-btn,.action-btn,.close-btn,.modal-button,.modal-base h2,.modal-base h3,.content-caption,.user-toolbar .button,#quickmenu-wrapper .quick-button .label,#quickmenu-wrapper .quick-button .inner-toggle,#quickmenu-wrapper .container-back .content,#quickmenu-wrapper .notification-container .header-button,#quickmenu-wrapper .notification-container .header-text,#quickmenu-wrapper .toolbar-container .button,#CVRUI-QMUI-SettingsPage .text-sm,#CVRUI-QMUI-SettingsPage .text-title,#CVRUI-QMUI-SettingsPage .category-header .header,.keyboard-func,.keyboard-mod,.keyboard .settings h2,.keyboard .settings h3,.login-block label,.login-block .button,.login-block .button-no-bg,.login-block .input-button,.login-block h1,.login-block h2,.login-block h3,.icon-block .exit-button';
+    var excludedText='script,style,textarea,input,#comfort-ui,#comfort-translation,#comfort-keybinding,#comfort-67-support,#comfort-67-stage,[data-comfort-translation-category],#comfort-dock,.cu-dashboard-heading,[data-comfort-system-label],#avatars .filter-content .filter-option:not([data-comfort-category-label]),#friends .filter-content .filter-option:not([data-comfort-category-label]),#worlds .filter-content .filter-option:not([data-comfort-category-label]),#props .filter-content .filter-option:not([data-comfort-category-label]),.activity-content,.profile-username,#profile-title,#group-name-home,.content-name,.game-greeting,.game-version,.hud-message,.prop-name,.input_mirror,.inputLineBlock,.textarea-title,.textarea-info,.notification .header,.notification .content,.notifier-root';
+    safeSelectors='.toolbar .toolbar-btn,.toolbar #search-btn,#settings .filter-option,#settings .option-caption,#settings .subcategory-name,#settings .subcategory-description,#settings .inp_segmented_control .segmented-option,#settings .inp_btn_action,.list-filter h1,.content-btn,.action-btn,.close-btn,.modal-button,.modal-base h2,.modal-base h3,.content-caption,.user-toolbar .button,#quickmenu-wrapper .quick-button .label,#quickmenu-wrapper .quick-button .inner-toggle,#quickmenu-wrapper .container-back .content,#quickmenu-wrapper .notification-container .header-button,#quickmenu-wrapper .notification-container .header-text,#quickmenu-wrapper .toolbar-container .button,#CVRUI-QMUI-SettingsPage .text-sm,#CVRUI-QMUI-SettingsPage .text-title,#CVRUI-QMUI-SettingsPage .category-header .header,.keyboard-func,.keyboard-mod,.keyboard .settings h2,.keyboard .settings h3,.login-block label,.login-block .button,.login-block .button-no-bg,.login-block .input-button,.login-block h1,.login-block h2,.login-block h3,.icon-block .exit-button';
     function addLabels(language, values) { if(!labels[language])labels[language]={};Object.keys(values).forEach(function(key){labels[language][key]=values[key];}); }
     addLabels('zh',{
         home:'首页',appearance:'界面与显示',appearanceIntro:'舒适的配色、清晰的文字，按你的习惯调整。',
         languageHelp:'主菜单、快捷菜单、登录与键盘共用此设置。',
         motionHelp:'短暂淡入和平滑高亮；关闭后立即切换，HUD 提示仍会正常收起。',
         reduced:'关闭动效',full:'舒适动效',original:'显示原版界面',resume:'返回新版界面',
-        edition:'Comfort UI 0.6.3',paletteOpen:'调整菜单配色',paletteClose:'收起配色选项',
+        edition:'Comfort UI 0.6.10',paletteOpen:'调整菜单配色',paletteClose:'收起配色选项',
         mainTitle:'你的空间',quickTitle:'快捷操作',mainIntro:'个人信息、动态和游玩操作，清晰分区。',
         reset:'恢复界面默认设置',originalHelp:'临时切回原版；屏幕上会保留返回新版的按钮。',
         textHelp:'调整系统菜单文字；列表和设置可滚动。',saved:'已保存',
@@ -534,7 +551,7 @@
         languageHelp:'Shared by menus, login and keyboard.',
         motionHelp:'Brief fades and smooth highlights. Off switches instantly; HUD notices still dismiss.',
         reduced:'Off',full:'Comfort motion',original:'Show original UI',resume:'Return to Comfort UI',
-        edition:'Comfort UI 0.6.3',paletteOpen:'Adjust menu colours',paletteClose:'Hide colour options',
+        edition:'Comfort UI 0.6.10',paletteOpen:'Adjust menu colours',paletteClose:'Hide colour options',
         mainTitle:'Your space',quickTitle:'Quick actions',mainIntro:'Your profile, activity and play controls, clearly arranged.',
         reset:'Reset interface preferences',originalHelp:'The return button stays available while the original UI is shown.',
         textHelp:'Adjust system labels. Lists and settings remain scrollable.',saved:'Saved',
@@ -547,6 +564,8 @@
     addLabels('zh',{chatBubbleStyle:'聊天气泡外观',chatBubbleHelp:'圆角气泡与三点输入提示，向下箭头指向玩家；保留原版透明度与显示时长。',chatBubbleUnified:'新版气泡',chatBubbleOriginal:'原版气泡'});
     addLabels('en',{chatBubbleStyle:'Chat bubble style',chatBubbleHelp:'Rounded messages and three-dot typing hints point down towards the player; native opacity and lifetime are retained.',chatBubbleUnified:'Comfort bubbles',chatBubbleOriginal:'Original bubbles'});
     addLabels('zh',{moreLanguages:'更多语言'});addLabels('en',{moreLanguages:'More languages'});
+    addLabels('zh',{easter67Continue:'继续？',easter67Cancel:'取消'});
+    addLabels('en',{easter67Continue:'Continue?',easter67Cancel:'Cancel'});
     addLabels('ja',{moreLanguages:'その他の言語'});addLabels('ko',{moreLanguages:'다른 언어'});addLabels('es',{moreLanguages:'Más idiomas'});
     languageCodes.forEach(function(code){
         if(!labels[code])labels[code]=Object.assign({},labels.en);
@@ -689,7 +708,9 @@
             var translated=function(lang,key,translations) {
                 // Resolve our own keys without replacing the native English registration.
                 // Another language mod may register into that slot before or after us.
-                var local=(pack().quick || {})[key];if(typeof local==='string')return local;
+                var quickWords=pack().quick || {};
+                if(key==='core-category-noclip')return prefs.language==='zh'?'无碰撞':(quickWords['core-flight-no-clip'] || 'No Clip');
+                var local=quickWords[key];if(typeof local==='string')return local;
                 if(words[key])return prefs.language==='zh'?words[key][0]:prefs.language==='en'?words[key][1]:((pack().quick || {})[key] || systemText(words[key][1]));
                 var value=original.apply(this,arguments),source=typeof value==='string'?sourceText(value):null;return source?systemText(source):value;
             };
@@ -729,11 +750,15 @@
         if(typeof settings!=='undefined')for(var i=0;i<settings.length;i++)if(settings[i]&&settings[i].name===name)return settings[i];
         return null;
     }
-    var settingLabels=new WeakMap();
+    function readNativeSetting(entry) {
+        if(!entry)return null;
+        if(typeof entry.getValue==='function')return entry.getValue();
+        if(typeof entry.value==='function')return entry.value();
+        return entry.value;
+    }
     function localizeSettingControl(element) {
         if(!element)return;
-        var nodes=settingLabels.get(element);
-        if(!nodes){nodes=element.querySelectorAll('.valueLabel,.dropdown-value,.listValue');settingLabels.set(element,nodes);}
+        var nodes=element.querySelectorAll('.valueLabel,.dropdown-value,.listValue,.segmented-option');
         for(var i=0;i<nodes.length;i++)for(var j=0;j<nodes[i].childNodes.length;j++)if(nodes[i].childNodes[j].nodeType===3)translateNode(nodes[i].childNodes[j]);
         var record=nativeControls.get(element);
         if(record)syncNativeControl(element,record);
@@ -741,8 +766,8 @@
     }
     var nativeControls=new WeakMap();
     function nativeControlDisabled(node){return !!(node.closest && node.closest('.disabled,.noaction,[aria-disabled="true"]'));}
-    function nativePress(node){
-        var event=document.createEvent('MouseEvent');event.initMouseEvent('mousedown',true,true,window,1,0,0,0,0,false,false,false,false,0,null);node.dispatchEvent(event);
+    function nativePress(node,type){
+        var event=document.createEvent('MouseEvent');event.initMouseEvent(type||'mousedown',true,true,window,1,0,0,0,0,false,false,false,false,0,null);node.dispatchEvent(event);
     }
     function syncNativeControl(node,record){
         var name=node.id,label=node.closest('.row-wrapper'),caption=label && label.querySelector('.option-caption');
@@ -756,18 +781,26 @@
             }
             syncSegmentedBar(node,record.buttons.length,checked?0:1);
         }else if(record.kind==='dropdown'){
-            var choices=node.querySelectorAll('.listValue'),count=choices.length,characters=0;
+            var list=node.querySelector('.valueList'),arrow=node.querySelector('.dropdown-arrow');
+            var modern=!!(list && list.hasAttribute('data-scroll'));
+            node.classList.toggle('cu-native-dropdown',modern);
+            node.classList.toggle('cu-native-dropdown-arrow',!!arrow);
+            var choices=list?list.querySelectorAll('.listValue'):[],count=choices.length,characters=0;
             for(var n=0;n<count;n++)characters+=choices[n].textContent.length;
-            var segmented=count>=2 && count<=4 && characters<=76 && node.getAttribute('data-type')!=='subcategory';
+            // New dropdowns own their scroll and placement. Only legacy short choices can be laid out as a switch.
+            var segmented=!modern && !arrow && count>=2 && count<=4 && characters<=76 && node.getAttribute('data-type')!=='subcategory';
             node.classList.toggle('cu-native-segments',segmented);
-            var setting=nativeSetting(name),value=setting && setting.value();
+            var setting=nativeSetting(node.getAttribute('data-setting')||name);
+            var value=setting?readNativeSetting(setting):node.getAttribute('data-current');
+            var opener=node.querySelector('.dropdown-value');
+            if(modern && opener){opener.setAttribute('role','button');opener.setAttribute('tabindex','0');opener.setAttribute('aria-expanded',node.classList.contains('open')?'true':'false');}
             var selectedIndex=-1;
             for(var j=0;j<count;j++){
                 var selected=String(choices[j].getAttribute('data-key'))===String(value);
                 if(selected)selectedIndex=j;
                 choices[j].classList.toggle('cu-native-selected',selected);choices[j].setAttribute('role','button');choices[j].setAttribute('tabindex','0');choices[j].setAttribute('aria-pressed',selected?'true':'false');
             }
-            syncSegmentedBar(node.querySelector('.valueList'),segmented?count:0,selectedIndex);
+            syncSegmentedBar(list,segmented?count:0,selectedIndex);
         }
     }
     function decorateNativeSettings(scope){
@@ -801,16 +834,22 @@
                     });
                 }else{
                     node.addEventListener('keydown',function(event){
-                        if(!shown || nativeControlDisabled(this) || event.key!=='Enter' && event.key!==' ' && event.keyCode!==13 && event.keyCode!==32)return;
-                        var choice=event.target.closest && event.target.closest('.listValue');if(!choice)return;
-                        event.preventDefault();nativePress(choice);syncNativeControl(this,nativeControls.get(this));
+                        if(!shown || nativeControlDisabled(this) || !event.target.closest)return;
+                        var modern=this.classList.contains('cu-native-dropdown'),opener=this.querySelector('.dropdown-value');
+                        var choice=event.target.closest('.listValue'),key=event.key||event.keyCode;
+                        if(key!=='Enter' && key!==' ' && key!==13 && key!==32)return;
+                        if(!choice && !(modern && event.target===opener))return;
+                        event.preventDefault();event.stopPropagation();
+                        nativePress(choice||opener,choice && modern?'click':'mousedown');
+                        if(modern && opener){var selected=this.querySelector('.cu-native-selected')||this.querySelector('.listValue');if(!choice && this.classList.contains('open') && selected)selected.focus();else opener.focus();}
+                        localizeSettingControl(this);
                     });
                     node.addEventListener('mousedown',function(event){
                         if(shown && nativeControlDisabled(this)){event.preventDefault();event.stopImmediatePropagation();}
                     },true);
                 }
                 node.addEventListener('mousedown',function(){syncNativeControl(this,nativeControls.get(this));});
-                node.addEventListener('dropdownSelect',function(){syncNativeControl(this,nativeControls.get(this));});
+                node.addEventListener('dropdownSelect',function(){localizeSettingControl(this);});
             }
             syncNativeControl(node,record);
         }
@@ -832,7 +871,6 @@
             if(typeof original!=='function'||original.__comfortOriginal)return;
             var wrapped=function(){
                 var result=original.apply(this,arguments),element=document.getElementById(arguments[0]);
-                if(element)settingLabels.delete(element);
                 localizeSettingControl(element);
                 return result;
             };
@@ -865,8 +903,10 @@
         var result=[];
         for(var i=0;i<3;i++) {
             var entry=nativeSetting('GraphicsTransitionColor'+prefix+['R','G','B'][i]);
-            if(!entry||typeof entry.value!=='function'||typeof entry.updateValue!=='function')return null;
-            var value=Number(entry.value());
+            if(!entry||typeof entry.updateValue!=='function')return null;
+            var raw=readNativeSetting(entry);
+            if(raw===null || raw===undefined || raw==='')return null;
+            var value=Number(raw);
             if(!isFinite(value)||value<0||value>255)return null;
             result.push(Math.round(value));
         }
@@ -1047,10 +1087,10 @@
             props:['道具列表','Prop List'],avatars:['虚拟形象','Avatars'],advavatars:['形象参数','Advanced Avatars'],
             emotes:['表情与切换','Emotes & Toggles'],respawn:['重生','Respawn'],camera:['相机','Camera'],flight:['飞行','Flight']
         };
-        function label(element,zh,en) {
+        function label(element,zh,en,quickKey) {
             if(!element)return;
             element.setAttribute('data-comfort-system-label','true');
-            var desired=prefs.language==='zh'?zh:systemText(en);
+            var desired=prefs.language==='zh'?zh:((quickKey && (pack().quick || {})[quickKey]) || systemText(en));
             if(element.textContent!==desired)element.textContent=desired;
         }
         Object.keys(words).forEach(function(action){
@@ -1063,6 +1103,17 @@
         }
         label(document.querySelector('#quickmenu-wrapper .quick-button.flight .inner-toggle'),'无碰撞飞行','No Clip');
         label(document.querySelector('#quickmenu-wrapper .recalibrateAndSeatedPlay .inner-toggle'),'全身追踪','Full Body');
+        // New game versions render these as separate native half-height actions.
+        var halves=[
+            ['noclip','无碰撞','No Clip','core-flight-no-clip'],
+            ['flight','飞行','Flight','core-category-flight'],
+            ['fullbody','全身追踪','Full Body','core-fbt-toggle'],
+            ['recalibrate','重新校准','Recalibrate','core-category-recalibrate'],
+            ['seatedPlay','坐姿模式','Seated Play','core-category-seatedplay']
+        ];
+        halves.forEach(function(item){
+            label(document.querySelector('#quickmenu-wrapper .half-quick-button.'+item[0]+' .label'),item[1],item[2],item[3]);
+        });
         var data=window.menu && menu.gameData && menu.gameData.core;
         if(data && typeof data.username==='string'){var greeting=prefs.language==='zh'?'欢迎，[playername]':prefs.language==='en'?'Welcome, [playername]':((pack().quick || {})['core-greeting'] || 'Welcome, [playername]');label(document.querySelector('#quickmenu-wrapper .game-greeting'),'欢迎，'+data.username,greeting.replace('[playername]',data.username));}
         var notifications=document.querySelector('#quickmenu-wrapper .notification-container .scroll-content');
@@ -1120,7 +1171,7 @@
                 languageSettingRow()+'<div class="cu-appearance-options"></div>';
             root.querySelector('.cu-panel-heading h2').textContent=t('appearance');root.querySelector('.cu-panel-heading p').textContent=t('appearanceIntro');
             updateLanguageSlider();
-            var appearanceKey=[prefs.language,paletteOpen,customPart,colourStep,JSON.stringify([prefs.keyboardLanguages,prefs.keyboardDefault,prefs.keyboardEnabled,prefs.keyboardSuggestions,prefs.keyboardSystemInput]),paletteOpen?JSON.stringify([prefs.palette,prefs.background,prefs.panel,prefs.accent]):''].join('|');
+            var appearanceKey=[prefs.language,paletteOpen,customPart,colourStep,JSON.stringify([prefs.keyboardLanguages,prefs.keyboardDefault,prefs.keyboardEnabled,prefs.keyboardSuggestions,prefs.keyboardSystemInput,prefs.keyboardLearning]),paletteOpen?JSON.stringify([prefs.palette,prefs.background,prefs.panel,prefs.accent]):''].join('|');
             if(root.__comfortAppearanceKey!==appearanceKey){
             root.__comfortAppearanceKey=appearanceKey;
             root.querySelector('.cu-appearance-options').innerHTML=settingRow('motion','motionHelp','reducedMotion',[[false,'full'],[true,'reduced']])+
@@ -1315,7 +1366,7 @@
     }
     function setMode(enabled) {
         // Restore actual nodes before disabling our styles. The native page never loses its content.
-        if(!enabled){restoreHome();restoreMicrophone();}
+        if(!enabled){stopEaster67(true);restoreHome();restoreMicrophone();}
         shown=enabled;positionMicrophone();setAttributes();render();
         if(window.ComfortContent)window.ComfortContent.refresh();
         if(!openNativeHome())toast(t('unavailable'));
@@ -1339,6 +1390,9 @@
         if(action && action.indexOf('select:')===0){var picker=target.closest('.cu-picker');if(picker.classList.contains('cu-picker-open'))closePicker(picker,false);else openPicker(picker);return;}
         if(action==='original'){setMode(false);return;}
         if(action==='resume'){setMode(true);return;}
+        if(action==='easter67-arm'){if(phase67==='idle'){confirm67=!confirm67;renderSupport67();}return;}
+        if(action==='easter67-cancel'){stopEaster67(true);return;}
+        if(action==='easter67-confirm'){startEaster67();return;}
         if(action==='palette-toggle'){paletteOpen=!paletteOpen;render();return;}
         if(action==='translation-proxy'){var field=document.getElementById('comfort-proxy-address'),value=field && field.value.trim();if(!/^https?:\/\/[^\s\/@?#]+(?::\d+)?\/?$/.test(value || '') || value.length>256){toast(t('proxy'));return;}var next=copy(prefs);next.proxyAddress=value;setPreferences(next,false);return;}
         if(action==='translation-config'){if(applyServiceConfiguration())toast(t('providerConfigApplied'));return;}
@@ -1364,11 +1418,77 @@
     }
     function attachSettings() {
         if(context!=='main' && context!=='quick')return;
+        if(context==='main')renderSupport67();
         var parent=context==='main'?document.getElementById('settings-ui'):document.getElementById('CVRUI-QMUI-SettingsPage-Content');
         if(!parent)return;
         if(root && root.parentNode===parent)return;
         if(!root){root=document.createElement('section');root.id='comfort-ui';root.className='cu-only cu-settings-panel';root.setAttribute('data-context',context);}
         parent.insertBefore(root,parent.firstChild);
+    }
+    function renderSupport67() {
+        if(context!=='main')return;
+        var parent=document.getElementById('settings-support');
+        if(!parent)return;
+        if(!support67 || support67.parentNode!==parent) {
+            // The game's support links and their native handlers remain intact.
+            if(support67 && support67.parentNode)support67.parentNode.removeChild(support67);
+            support67=document.createElement('section');support67.id='comfort-67-support';support67.className='cu-only';
+            parent.insertBefore(support67,parent.firstChild);
+        }
+        support67.style.display=shown && prefs.theme?'flex':'none';
+        var key=[prefs.language,confirm67,phase67].join(':');
+        if(support67.__comfortKey===key)return;
+        support67.__comfortKey=key;
+        support67.innerHTML=button('easter67-arm','67','cu-67-launch')+
+            (confirm67?'<div class="cu-67-confirm">'+button('easter67-confirm',escapeText(t('easter67Continue')),'cu-67-continue')+button('easter67-cancel',escapeText(t('easter67Cancel')),'cu-67-cancel')+'</div>':'');
+        var launch=support67.querySelector('[data-action="easter67-arm"]');
+        launch.setAttribute('aria-expanded',confirm67?'true':'false');launch.disabled=phase67!=='idle';
+        var proceed=support67.querySelector('[data-action="easter67-confirm"]');
+        if(proceed)proceed.disabled=phase67!=='idle';
+        support67.setAttribute('aria-busy',phase67==='pending'?'true':'false');
+        bindOwn(support67);
+    }
+    function commandEaster67(command) {
+        if(!host.native || !window.engine || typeof engine.call!=='function')return false;
+        try {
+            var request=engine.call('ComfortUI_Easter67',command);
+            if(request && typeof request.catch==='function')request.catch(function(){
+                if(command==='start' && phase67==='pending'){stopEaster67(true);toast(t('unavailable'));}
+            });
+            return true;
+        } catch(ignored) {return false;}
+    }
+    function stopEaster67(notify) {
+        var wasActive=phase67!=='idle';
+        clearTimeout(pending67Timer);pending67Timer=0;phase67='idle';confirm67=false;
+        stopping67=true;
+        try {if(window.Comfort67 && typeof Comfort67.stop==='function')Comfort67.stop();}catch(ignored){}
+        stopping67=false;renderSupport67();
+        if(notify && wasActive)commandEaster67('stop');
+    }
+    function startEaster67() {
+        if(context!=='main' || !shown || !prefs.theme || !confirm67 || phase67!=='idle')return;
+        if(!window.Comfort67 || typeof Comfort67.start!=='function'){toast(t('unavailable'));return;}
+        phase67='pending';renderSupport67();
+        pending67Timer=setTimeout(function(){if(phase67==='pending'){stopEaster67(true);toast(t('unavailable'));}},20000);
+        if(!commandEaster67('start')){stopEaster67(false);toast(t('unavailable'));}
+    }
+    function easter67State(state) {
+        if(context!=='main' || ['loading','running','stopped','error'].indexOf(state)<0)return;
+        if(state==='loading')return;
+        if(state==='stopped' || state==='error') {
+            var wasActive=phase67!=='idle';stopEaster67(false);
+            if(state==='error' && wasActive)toast(t('unavailable'));
+            return;
+        }
+        if(phase67==='running')return;
+        // A late reply cannot reopen a dismissed, hidden or disabled interface.
+        if(phase67!=='pending' || !shown || !prefs.theme || document.hidden){commandEaster67('stop');return;}
+        clearTimeout(pending67Timer);pending67Timer=0;phase67='running';
+        var opened=false;
+        try {opened=window.Comfort67 && Comfort67.start({reducedMotion:prefs.reducedMotion,onStop:function(){if(!stopping67)stopEaster67(true);}})===true;}catch(ignored){}
+        if(!opened){stopEaster67(true);toast(t('unavailable'));return;}
+        renderSupport67();
     }
     function moveHomeNode(node, parent) {
         var marker=document.createComment('Comfort UI original position');
@@ -1377,20 +1497,62 @@
         parent.appendChild(node);
     }
     function restoreMicrophone() {
-        if(microphoneMove && microphoneMove.marker.parentNode)microphoneMove.marker.parentNode.replaceChild(microphoneMove.node,microphoneMove.marker);
+        if(microphoneMove){
+            restoreMainMicrophoneLabel();
+            if(microphoneMove.marker.parentNode)microphoneMove.marker.parentNode.replaceChild(microphoneMove.node,microphoneMove.marker);
+        }
         microphoneMove=null;
-        if(microphone)microphone.style.display='none';
+        if(microphone){microphone.removeAttribute('data-comfort-mic-known');microphone.style.display='none';}
     }
     function positionMicrophone() {
         if(context!=='main')return;
-        if(!shown){restoreMicrophone();return;}
+        if(!shown || !prefs.theme){restoreMicrophone();return;}
         var wrapper=document.querySelector('.wrapper'), button=document.querySelector('.wrapper > .toolbar .action-mute');
+        if(microphoneMove){
+            if(microphoneMove.node.parentNode===microphone && document.documentElement.contains(microphoneMove.node) && !button)button=microphoneMove.node;
+            else if(!microphoneMove.marker.parentNode || !document.documentElement.contains(microphoneMove.marker.parentNode) || button!==microphoneMove.node){
+                restoreMainMicrophoneLabel();
+                if(microphoneMove.marker.parentNode)microphoneMove.marker.parentNode.removeChild(microphoneMove.marker);
+                if(microphoneMove.node.parentNode)microphoneMove.node.parentNode.removeChild(microphoneMove.node);
+                microphoneMove=null;
+            }
+        }
         if(!wrapper || !button)return;
-        if(!microphone){microphone=document.createElement('aside');microphone.id='comfort-microphone';wrapper.appendChild(microphone);}
+        if(!microphone || microphone.parentNode!==wrapper){
+            microphone=document.createElement('aside');microphone.id='comfort-microphone';wrapper.appendChild(microphone);
+            mainMicFace=document.createElement('span');mainMicFace.className='cu-main-mic-face';mainMicFace.setAttribute('aria-hidden','true');
+            mainMicFace.innerHTML=hudMicGlyph('cu-main-mic-icon')+'<span class="cu-main-mic-label"></span>';
+            mainMicIcon=mainMicFace.querySelector('.cu-main-mic-icon');mainMicLabel=mainMicFace.querySelector('.cu-main-mic-label');
+            microphone.appendChild(mainMicFace);
+        }
         var marker=document.createComment('Comfort UI microphone original position');
         button.parentNode.insertBefore(marker,button);
-        microphoneMove={node:button,marker:marker};
-        microphone.appendChild(button);microphone.style.display='flex';
+        microphoneMove={node:button,marker:marker,aria:button.getAttribute('aria-label'),hasComfortLabel:false};
+        microphone.insertBefore(button,mainMicFace);microphone.style.display='flex';
+        renderMainMicrophone();
+    }
+    function restoreMainMicrophoneLabel(){
+        if(!microphoneMove.hasComfortLabel)return;
+        if(microphoneMove.aria===null)microphoneMove.node.removeAttribute('aria-label');
+        else microphoneMove.node.setAttribute('aria-label',microphoneMove.aria);
+        microphoneMove.hasComfortLabel=false;
+    }
+    function renderMainMicrophone(){
+        if(!microphoneMove)return;
+        if(mainMicMuted===null){
+            microphone.removeAttribute('data-comfort-mic-known');restoreMainMicrophoneLabel();return;
+        }
+        var action=systemText(mainMicMuted?'Unmute':'Mute');
+        // The native click target stays in place under this face. The game's
+        // UpdateMute callback can replace the target's children at any time.
+        setHudGlyph(mainMicIcon,mainMicMuted?'muted':'live');
+        if(mainMicLabel.textContent!==action)mainMicLabel.textContent=action;
+        microphoneMove.node.setAttribute('aria-label',action);microphoneMove.hasComfortLabel=true;
+        microphone.setAttribute('data-comfort-mic-known','true');
+    }
+    function updateMainMicrophone(muted){
+        if((muted!==null && typeof muted!=='boolean') || mainMicMuted===muted)return;
+        mainMicMuted=muted;renderMainMicrophone();
     }
     function restoreHome() {
         // Reverse order also restores buttons inside their original row wrappers.
@@ -1404,23 +1566,15 @@
         if(dashboard){dashboard.classList.remove('cu-home-active');dashboard.setAttribute('aria-hidden','true');}
     }
     function activateHome() {
+        // Quick-menu actions keep the game's complete native DOM ancestry. Their
+        // availability must never depend on a hidden surface passing a layout probe.
+        if(context==='quick')return false;
         if(homeActive || !nativeHome || !dashboard)return homeActive;
         var body=dashboard.querySelector('.cu-dashboard-body');
-        var selectors=context==='main'?['.home-content-root']:['.primary-buttons-container','.quick-buttons-container','.notification-container','.game-information-container'];
+        var selectors=['.home-content-root'];
         var sections=selectors.map(function(selector){return nativeHome.querySelector(selector);});
         if(sections.some(function(section){return !section;}))return false;
         try {
-            if(context==='quick') {
-                // Move, never clone: the existing callbacks, toggles and disabled state are preserved.
-                for(var s=0;s<2;s++) {
-                    var section=sections[s], grid=document.createElement('div');
-                    grid.className='cu-native-grid';
-                    var buttons=section.querySelectorAll('.row > .quick-button');
-                    if(buttons.length<4)throw new Error('Quick Menu actions not ready');
-                    section.appendChild(grid);homeGrids.push(grid);
-                    for(var b=0;b<buttons.length;b++)moveHomeNode(buttons[b],grid);
-                }
-            }
             sections.forEach(function(section){moveHomeNode(section,body);});
             homeActive=true;dashboard.classList.add('cu-home-active');dashboard.setAttribute('aria-hidden','false');
             return true;
@@ -1432,7 +1586,27 @@
         if(context!=='main' && context!=='quick')return;
         positionMicrophone();
         var home=document.querySelector(context==='main'?'#home':'.quickmenu-home');
-        if(home && home!==nativeHome) {
+        if(context==='quick') {
+            // Style the native page in place. No covering dashboard, extracted
+            // grid, or first-open measurement participates in native hit testing.
+            if(dashboard || homeMoves.length || homeGrids.length)restoreHome();
+            if(dashboard && dashboard.parentNode)dashboard.parentNode.removeChild(dashboard);
+            dashboard=null;nativeHome=home;
+            // Recover our obsolete shell if a native page retained it across a
+            // UI refresh. This migration only moves sections already in that shell.
+            var stale=home && home.querySelector('#comfort-dashboard');
+            if(stale) {
+                stale.style.display='none';stale.style.pointerEvents='none';
+                ['.primary-buttons-container','.notification-container','.quick-buttons-container','.game-information-container'].forEach(function(selector){
+                    var section=stale.querySelector(selector);
+                    if(section)home.insertBefore(section,stale);
+                });
+                if(stale.parentNode)stale.parentNode.removeChild(stale);
+            }
+            attachSettings();enhanceInteraction();
+            return;
+        }
+        if(home && (home!==nativeHome || (dashboard && dashboard.parentNode!==home))) {
             restoreHome();
             if(dashboard && dashboard.parentNode)dashboard.parentNode.removeChild(dashboard);
             dashboard=null;nativeHome=home;
@@ -1470,6 +1644,30 @@
         if(!mounted || diagnosticTimer)return;
         diagnosticTimer=setTimeout(function(){
             diagnosticTimer=null;
+            // Diagnostics are observers, never a prerequisite for the quick menu.
+            // Cohtml can report a zero-size surface while Tab is closed; its first
+            // visible frame must still contain all native actions immediately.
+            if(context==='quick') {
+                try {
+                    if(!shown){report('layout-skipped','original-mode');return;}
+                    if(!nativeHome){report('layout-skipped','not-ready');return;}
+                    if(nativeHome.classList.contains('hidden') || nativeHome.classList.contains('hide') || nativeHome.classList.contains('out')){report('layout-skipped','inactive-page');return;}
+                    var quickBounds=nativeHome.getBoundingClientRect();
+                    if(quickBounds.width<1 || quickBounds.height<1){report('layout-skipped','inactive-surface');return;}
+                    var quickActions=nativeHome.querySelectorAll('.quick-button'),quickVisible=0;
+                    for(var q=0;q<quickActions.length;q++) {
+                        if(quickActions[q].classList.contains('disabled'))continue;
+                        var quickRect=quickActions[q].getBoundingClientRect();
+                        if(quickRect.width>=60 && quickRect.height>=60)quickVisible++;
+                    }
+                    compatibilityReady=quickVisible>0;
+                    report('layout',{version:'0.6.10',width:Math.round(quickBounds.width),height:Math.round(quickBounds.height),native:true,home:false,actions:quickVisible,valid:compatibilityReady});
+                } catch(quickError) {
+                    report('layout-unavailable',String(quickError));
+                }
+                return;
+            }
+            try {
             if(!shown){report('layout-skipped','original-mode');return;}
             var menuPage=context==='main' || context==='quick';
             var target=menuPage?dashboard:context==='login'?document.getElementById('login-container'):context==='keyboard'?document.querySelector('.keyboard'):document.querySelector('.hud-wrapper-left-bottom');
@@ -1493,31 +1691,35 @@
                         var rect=candidates[i].getBoundingClientRect(),computed=window.getComputedStyle(candidates[i]);
                         if(rect.width<1 || rect.height<1 || computed.visibility==='hidden' || rect.top<bounds.top || rect.bottom>bounds.bottom)continue;
                         visibleTarget=true;valid=rect.width>=60 && rect.height>=60;
-                        if(typeof document.elementFromPoint==='function') {
+                        if(typeof document.elementFromPoint==='function')try {
                             var element=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
-                            // A game confirmation or loading overlay can legitimately cover a button.
-                            // Report occlusion; only structural failures may restore the original UI.
+                            // Optional hit-test APIs may exist but throw in Cohtml.
+                            // A failed probe must not strand moved native controls.
                             hit=!!element && (element===candidates[i] || candidates[i].contains(element));
-                        }
+                        } catch(hitError) { hit=null; }
                         break;
                     }
                     valid=valid && visibleTarget;
                 }
             }
             compatibilityReady=valid;
-            report('layout',{version:'0.6.3',width:Math.round(bounds.width),height:Math.round(bounds.height),background:style.backgroundColor,font:style.fontFamily,home:homeActive,hit:hit,valid:!!valid});
+            report('layout',{version:'0.6.10',width:Math.round(bounds.width),height:Math.round(bounds.height),background:style.backgroundColor,font:style.fontFamily,home:homeActive,hit:hit,valid:!!valid});
             if(!valid && ++layoutFailures>=2) {
                 restoreHome();restoreMicrophone();shown=false;setAttributes();render();openNativeHome();
                 report('compatibility-fallback','Original UI restored; return control retained.');
             } else if(valid)layoutFailures=0;
             else scheduleDiagnostics();
+            } catch(layoutError) {
+                restoreHome();
+                report('layout-unavailable',String(layoutError));
+            }
         },240);
     }
     function scheduleRefresh(records) {
         var needed=false;
         for(var i=0;i<records.length;i++) {
             var node=records[i].target.nodeType===3?records[i].target.parentNode:records[i].target;
-            if(!node || (node.closest && node.closest('#comfort-ui,#comfort-keyboard,#comfort-translation,#comfort-keybinding,[data-comfort-translation-category],#comfort-dock,.cu-dashboard-heading,.cu-transition-picker')))continue;
+            if(!node || (node.closest && node.closest('#comfort-ui,#comfort-keyboard,#comfort-translation,#comfort-keybinding,#comfort-67-support,#comfort-67-stage,[data-comfort-translation-category],#comfort-dock,#comfort-microphone[data-comfort-mic-known],.cu-main-mic-face,.cu-dashboard-heading,.cu-transition-picker')))continue;
             if(context==='hud')continue;
             if(records[i].type==='attributes') {
                 if(node.classList && (node.classList.contains('content') || node.classList.contains('menu-category')))scheduleDiagnostics();
@@ -1752,7 +1954,7 @@
         context=detectContext();
         var anchor=context==='main'?document.querySelector('.wrapper > .toolbar'):context==='quick'?document.getElementById('quickmenu-wrapper'):context==='login'?document.getElementById('login-container'):context==='keyboard'?document.querySelector('.keyboard'):document.querySelector('.hud-area-left-bottom');
         if(!anchor){if(attempt<80)setTimeout(function(){mount(attempt+1);},250);return;}
-        mounted=true;localSave();setAttributes();rebuildDictionary();rememberStatic(document.body);
+        mounted=true;localSave();setAttributes();rebuildDictionary();rememberStatic(document.body);installDesktopLoginInput();
         if(context==='main'||context==='quick') {
             dock=document.createElement('aside');dock.id='comfort-dock';dock.setAttribute('data-context',context);
             (context==='main'?document.querySelector('.wrapper'):anchor).appendChild(dock);
@@ -1766,18 +1968,19 @@
         observer=new MutationObserver(scheduleRefresh);
         if(context!=='hud')observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
         window.addEventListener('storage',function(e){if(e.key===KEY&&e.newValue)try{setPreferences(JSON.parse(e.newValue),true);}catch(ignored){}});
-        window.addEventListener('beforeunload',function(){observer.disconnect();if(hudObserver)hudObserver.disconnect();finishHudMotion();stopHudLevelTimer();clearTimeout(refreshTimer);clearTimeout(quickLabelTimer);clearTimeout(diagnosticTimer);clearTimeout(currentToast);hudHooks.forEach(function(hook){if(window[hook.name]===hook.wrapped)window[hook.name]=hook.original;});});
-        document.addEventListener('visibilitychange',function(){if(document.hidden){finishSegmentMotions();finishHudMotion();}});
-        report('ready',{version:'0.6.3',settings:!!root,dashboard:!!dashboard});
+        window.addEventListener('beforeunload',function(){stopEaster67(true);observer.disconnect();if(hudObserver)hudObserver.disconnect();finishHudMotion();stopHudLevelTimer();clearTimeout(refreshTimer);clearTimeout(quickLabelTimer);clearTimeout(diagnosticTimer);clearTimeout(currentToast);hudHooks.forEach(function(hook){if(window[hook.name]===hook.wrapped)window[hook.name]=hook.original;});});
+        document.addEventListener('visibilitychange',function(){if(document.hidden){stopEaster67(true);finishSegmentMotions();finishHudMotion();}});
+        document.addEventListener('keydown',function(event){if(event.key==='Escape' || event.keyCode===27)stopEaster67(true);},true);
+        report('ready',{version:'0.6.10',settings:!!root,dashboard:!!dashboard});
     }
     try{var stored=localStorage.getItem(KEY);if(stored)prefs=validate(JSON.parse(stored));}catch(ignored){}
     if(host.preferences)prefs=validate(host.preferences);
     window.ComfortUI={
-        version:'0.6.3',hudMicrophone:updateHudMicrophone,hudMicrophoneLevel:updateHudMicrophoneLevel,localModelState:updateLocalModelState,translationNotice:function(code,enabled){if(typeof enabled==='boolean')updateChatState(enabled);translationStatus=code;if(translationPanel){var status=translationPanel.querySelector('.cu-translation-status');if(status)status.textContent=t(code);}toast(t(code));},chatState:updateChatState,updatePreferences:setPreferences,getPreferences:function(){return copy(prefs);},
+        version:'0.6.10',hudMicrophone:updateHudMicrophone,hudMicrophoneLevel:updateHudMicrophoneLevel,localModelState:updateLocalModelState,translationNotice:function(code,enabled){if(typeof enabled==='boolean')updateChatState(enabled);translationStatus=code;if(translationPanel){var status=translationPanel.querySelector('.cu-translation-status');if(status)status.textContent=t(code);}toast(t(code));},chatState:updateChatState,updatePreferences:setPreferences,getPreferences:function(){return copy(prefs);},
         translationErrorText:function(code){return labels.en[code]?t(code):t('network');},
         preferenceFailed:function(){saveStatus='saveFailed';render();},
-        showPreviewNotice:toast,setMode:setMode,
-        openSettings:openSettings,systemText:systemText,detailPrefix:detailPrefix,splitDetailHeading:splitDetailHeading
+        showPreviewNotice:toast,setMode:setMode,easter67State:easter67State,
+        openSettings:openSettings,systemText:systemText,detailPrefix:detailPrefix,splitDetailHeading:splitDetailHeading,microphoneMute:updateMainMicrophone
     };
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){mount(0);});else mount(0);
 })();

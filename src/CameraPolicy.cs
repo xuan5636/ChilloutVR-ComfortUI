@@ -1,87 +1,83 @@
 using System;
-using System.Collections.Generic;
-using System.Text.RegularExpressions;
 
-namespace ComfortUI
+namespace ComfortUI;
+
+internal static class CameraPolicy
 {
-    internal enum CameraGroup { Common, Effects, Framing }
+	internal struct LayoutPlan
+	{
+		internal float ToolbarY;
 
-    internal static class CameraPolicy
-    {
-        internal struct LayoutPlan
-        {
-            internal float ToolbarY, ToolbarScale, DrawerY, DrawerScale, CloseX, CloseY;
-        }
-        // Desktop camera placement fits its original preview rectangle. Adding rows
-        // below that rectangle is invisible in the native landscape placement mode.
-        internal static LayoutPlan Layout(bool vr, float canvasWidth, float canvasHeight)
-        {
-            var width = canvasWidth > 480 ? Math.Min(1920f, canvasWidth - 480f) : 1920f;
-            var height = canvasHeight >= 360 ? Math.Min(1080f, canvasHeight) : 1080f;
-            var toolbarScale = Math.Min(width / 2440f, height * .19f / 220f);
-            var toolbarY = -height / 2 + 14 + 110 * toolbarScale;
-            var drawerScale = Math.Min(.85f, Math.Min(width / 2200f, (height - 220 * toolbarScale - 50) / 520f));
-            return new LayoutPlan {
-                ToolbarY = vr ? -710 : toolbarY, ToolbarScale = vr ? 1 : toolbarScale,
-                DrawerY = vr ? -1110 : toolbarY + 110 * toolbarScale + 22 + 260 * drawerScale,
-                DrawerScale = vr ? 1 : drawerScale, CloseX = width / 2 - 142, CloseY = height / 2 - 72
-            };
-        }
+		internal float ToolbarScale;
 
-        internal static bool ReplaceHoverCallback(string method, bool ownBackground)
-        {
-            return ownBackground && (method == "set_sprite" || method == "set_color");
-        }
-        // Only classify built-in types by their full name; third-party effects stay accessible.
-        internal static CameraGroup Group(string type)
-        {
-            const string prefix = "ABI_RC.Systems.Camera.VisualMods.";
-            if (type == prefix + "AutoFocus" || type == prefix + "ImageStabilization") return CameraGroup.Common;
-            if (type == prefix + "AutoExposure" || type == prefix + "Grayscale" || type == prefix + "Greenscreen" || type == prefix + "NightVision" || type == prefix + "Sepia") return CameraGroup.Effects;
-            return CameraGroup.Framing;
-        }
+		internal float DrawerY;
 
-        // Filtering controls a wrapper, never VisualMod.Hide/Disable or the saved effect state.
-        internal static bool Visible(CameraGroup group, CameraGroup? selected, bool supported)
-        {
-            return supported && (group == CameraGroup.Common || selected == group);
-        }
-    }
+		internal float DrawerScale;
 
-    internal sealed class CameraLabels
-    {
-        private readonly Dictionary<string, Dictionary<string, string>> languages;
-        private readonly Dictionary<string, string> sources = new Dictionary<string, string>(StringComparer.Ordinal);
-        internal CameraLabels(Dictionary<string, string> values) : this(new Dictionary<string, Dictionary<string, string>> { ["zh"] = values }) { }
-        internal CameraLabels(Dictionary<string, Dictionary<string, string>> values)
-        {
-            languages = values;
-            foreach (var words in languages.Values)
-                foreach (var pair in words) sources[Normalize(pair.Key)] = pair.Key;
-            foreach (var words in languages.Values)
-                foreach (var pair in words)
-                    if (!sources.ContainsKey(Normalize(pair.Value))) sources[Normalize(pair.Value)] = pair.Key;
-        }
-        private static string Normalize(string value) { return Regex.Replace(value ?? "", @"\s+", " ").Trim(); }
-        internal string Source(string text)
-        {
-            string source;
-            return sources.TryGetValue(Normalize(text), out source) ? source : null;
-        }
-        internal string Text(string source, bool chinese)
-        {
-            return Text(source, chinese ? "zh" : "en");
-        }
-        internal string Text(string source, string language)
-        {
-            string translated;
-            Dictionary<string, string> words;
-            return languages.TryGetValue(language, out words) && words.TryGetValue(source, out translated) ? translated : source;
-        }
-        internal string Characters(string language)
-        {
-            Dictionary<string, string> words;
-            return languages.TryGetValue(language, out words) ? string.Join("", words.Values) : "";
-        }
-    }
+		internal float CloseX;
+
+		internal float CloseY;
+	}
+
+	internal static LayoutPlan Layout(bool vr, float canvasWidth, float canvasHeight)
+	{
+		float num = ((canvasWidth > 480f) ? Math.Min(1920f, canvasWidth - 480f) : 1920f);
+		float num2 = ((canvasHeight >= 360f) ? Math.Min(1080f, canvasHeight) : 1080f);
+		float num3 = Math.Min(num / 2440f, num2 * 0.19f / 220f);
+		float num4 = (0f - num2) / 2f + 14f + 110f * num3;
+		float num5 = Math.Min(0.85f, Math.Min(num / 2200f, (num2 - 220f * num3 - 50f) / 520f));
+		return new LayoutPlan
+		{
+			ToolbarY = (vr ? (-710f) : num4),
+			ToolbarScale = (vr ? 1f : num3),
+			DrawerY = (vr ? (-1110f) : (num4 + 110f * num3 + 22f + 260f * num5)),
+			DrawerScale = (vr ? 1f : num5),
+			CloseX = num / 2f - 142f,
+			CloseY = num2 / 2f - 72f
+		};
+	}
+
+	internal static bool ReplaceHoverCallback(string method, bool ownBackground)
+	{
+		if (ownBackground)
+		{
+			if (!(method == "set_sprite"))
+			{
+				return method == "set_color";
+			}
+			return true;
+		}
+		return false;
+	}
+
+	internal static CameraGroup Group(string type)
+	{
+		switch (type)
+		{
+		case "ABI_RC.Systems.Camera.VisualMods.AutoFocus":
+		case "ABI_RC.Systems.Camera.VisualMods.ImageStabilization":
+			return CameraGroup.Common;
+		case "ABI_RC.Systems.Camera.VisualMods.AutoExposure":
+		case "ABI_RC.Systems.Camera.VisualMods.Grayscale":
+		case "ABI_RC.Systems.Camera.VisualMods.Greenscreen":
+		case "ABI_RC.Systems.Camera.VisualMods.NightVision":
+		case "ABI_RC.Systems.Camera.VisualMods.Sepia":
+			return CameraGroup.Effects;
+		default:
+			return CameraGroup.Framing;
+		}
+	}
+
+	internal static bool Visible(CameraGroup group, CameraGroup? selected, bool supported)
+	{
+		if (supported)
+		{
+			if (group != CameraGroup.Common)
+			{
+				return selected == group;
+			}
+			return true;
+		}
+		return false;
+	}
 }

@@ -8,48 +8,70 @@ using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 
-namespace ComfortUI
+namespace ComfortUI;
+
+internal static class BingTranslation
 {
-    // Public Bing web translation. Session tokens stay in memory, per proxy transport.
-    // A challenge, quota or unavailable page is an error; no challenge bypass or Azure key.
-    internal static class BingTranslation
-    {
-        private sealed class Session { internal string Ig, Key, Token; internal long Expires; }
-        private static readonly ConditionalWeakTable<HttpClient, Session> Sessions = new ConditionalWeakTable<HttpClient, Session>();
-        internal static async Task<string> Translate(HttpClient client, string text, string target, ContentTranslator.Options options, CancellationToken token, Action<string> diagnostic)
-        {
-            var state = Sessions.GetValue(client, _ => new Session());
-            if (state.Expires < Stopwatch.GetTimestamp())
-            {
-                using (var request = new HttpRequestMessage(HttpMethod.Get, "https://www.bing.com/translator"))
-                {
-                    request.Headers.UserAgent.ParseAdd("Mozilla/5.0 ComfortUI/0.5.1");
-                    var html = await TranslationProviders.Send(client, request, options, token, diagnostic).ConfigureAwait(false);
-                    var ig = Regex.Match(html, "\\bIG:\\s*\"([A-Za-z0-9]+)\"");
-                    var helper = Regex.Match(html, @"params_AbusePreventionHelper\s*=\s*(\[[^;\r\n]+\])");
-                    if (!ig.Success || !helper.Success) throw new ContentTranslator.Failure("blocked");
-                    var data = JArray.Parse(helper.Groups[1].Value);
-                    if (data.Count < 2 || data[0].Type != JTokenType.Integer || data[1].Type != JTokenType.String) throw new ContentTranslator.Failure("response");
-                    state.Ig = ig.Groups[1].Value; state.Key = data[0].ToString(); state.Token = (string)data[1];
-                    state.Expires = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 180;
-                }
-            }
-            using (var request = new HttpRequestMessage(HttpMethod.Post, "https://www.bing.com/ttranslatev3?isVertical=1&IG=" + Uri.EscapeDataString(state.Ig) + "&IID=translator.5028.1"))
-            {
-                request.Headers.Referrer = new Uri("https://www.bing.com/translator");
-                request.Content = new FormUrlEncodedContent(new Dictionary<string, string> {
-                    ["fromLang"] = options.SourceLanguage == "auto" ? "auto-detect" : LanguageSupport.BingTarget(options.SourceLanguage),
-                    ["text"] = text, ["to"] = LanguageSupport.BingTarget(target),
-                    ["key"] = state.Key, ["token"] = state.Token });
-                try
-                {
-                    var data = JArray.Parse(await TranslationProviders.Send(client, request, options, token, diagnostic).ConfigureAwait(false));
-                    var result = (string)data[0]?["translations"]?[0]?["text"];
-                    if (string.IsNullOrWhiteSpace(result) || result.Length > 24000) throw new ContentTranslator.Failure("response");
-                    return result;
-                }
-                catch { state.Expires = 0; throw; }
-            }
-        }
-    }
+	private sealed class Session
+	{
+		internal string Ig;
+
+		internal string Key;
+
+		internal string Token;
+
+		internal long Expires;
+	}
+
+	private static readonly ConditionalWeakTable<HttpClient, Session> Sessions = new ConditionalWeakTable<HttpClient, Session>();
+
+	internal static async Task<string> Translate(HttpClient client, string text, string target, ContentTranslator.Options options, CancellationToken token, Action<string> diagnostic)
+	{
+		Session state = Sessions.GetValue(client, (HttpClient _) => new Session());
+		if (state.Expires < Stopwatch.GetTimestamp())
+		{
+			using HttpRequestMessage pageRequest = new HttpRequestMessage(HttpMethod.Get, "https://www.bing.com/translator");
+			pageRequest.Headers.UserAgent.ParseAdd("Mozilla/5.0 ComfortUI/0.5.1");
+			string input = await TranslationProviders.Send(client, pageRequest, options, token, diagnostic).ConfigureAwait(continueOnCapturedContext: false);
+			Match match = Regex.Match(input, "\\bIG:\\s*\"([A-Za-z0-9]+)\"");
+			Match match2 = Regex.Match(input, "params_AbusePreventionHelper\\s*=\\s*(\\[[^;\\r\\n]+\\])");
+			if (!match.Success || !match2.Success)
+			{
+				throw new ContentTranslator.Failure("blocked");
+			}
+			JArray jArray = JArray.Parse(match2.Groups[1].Value);
+			if (jArray.Count < 2 || jArray[0].Type != JTokenType.Integer || jArray[1].Type != JTokenType.String)
+			{
+				throw new ContentTranslator.Failure("response");
+			}
+			state.Ig = match.Groups[1].Value;
+			state.Key = jArray[0].ToString();
+			state.Token = (string?)jArray[1];
+			state.Expires = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 180;
+		}
+		using HttpRequestMessage translateRequest = new HttpRequestMessage(HttpMethod.Post, "https://www.bing.com/ttranslatev3?isVertical=1&IG=" + Uri.EscapeDataString(state.Ig) + "&IID=translator.5028.1");
+		translateRequest.Headers.Referrer = new Uri("https://www.bing.com/translator");
+		translateRequest.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+		{
+			["fromLang"] = ((options.SourceLanguage == "auto") ? "auto-detect" : LanguageSupport.BingTarget(options.SourceLanguage)),
+			["text"] = text,
+			["to"] = LanguageSupport.BingTarget(target),
+			["key"] = state.Key,
+			["token"] = state.Token
+		});
+		try
+		{
+			string text2 = (string?)JArray.Parse(await TranslationProviders.Send(client, translateRequest, options, token, diagnostic).ConfigureAwait(continueOnCapturedContext: false))[0]?["translations"]?[0]?["text"];
+			if (string.IsNullOrWhiteSpace(text2) || text2.Length > 24000)
+			{
+				throw new ContentTranslator.Failure("response");
+			}
+			return text2;
+		}
+		catch
+		{
+			state.Expires = 0L;
+			throw;
+		}
+	}
 }

@@ -5,66 +5,136 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace ComfortUI
+namespace ComfortUI;
+
+internal static class UiDataJson
 {
-    // Data only: these strings are TriggerEvent arguments, never JavaScript source.
-    internal static class UiDataJson
-    {
-        internal const int TranslationTextLimit = 48000;
-        internal static string Serialize(JToken value)
-        {
-            if (value == null) throw new ArgumentNullException(nameof(value));
-            using (var buffer = new StringWriter(CultureInfo.InvariantCulture))
-            using (var writer = new JsonTextWriter(buffer) { Formatting = Formatting.None, StringEscapeHandling = StringEscapeHandling.EscapeHtml })
-            {
-                // The game may load an older Json.NET with only the params-array
-                // overload. Passing it explicitly also supports the loader build.
-                value.WriteTo(writer, new JsonConverter[0]);
-                writer.Flush();
-                return buffer.ToString();
-            }
-        }
-        internal static JToken FromObject(object value)
-        {
-            // Create (not CreateDefault) ignores mutable defaults from other mods.
-            return JToken.FromObject(value, JsonSerializer.Create(new JsonSerializerSettings {
-                TypeNameHandling = TypeNameHandling.None, MaxDepth = 64,
-                StringEscapeHandling = StringEscapeHandling.EscapeHtml
-            }));
-        }
-        internal static bool RequestId(string id)
-        {
-            return id != null && id.Length <= 64 && Regex.IsMatch(id, "\\Acu-[0-9]+-[0-9]+\\z");
-        }
-        internal static string Translation(string id, string language, string[] texts, string error = null)
-        {
-            if (!RequestId(id) || !LanguageSupport.Supported(language)) throw new FormatException("Translation identity");
-            var data = new JObject { ["id"] = id, ["language"] = language };
-            if (error == null)
-            {
-                if (texts == null || texts.Length < 1 || texts.Length > 2) error = "response";
-                else foreach (var text in texts) if (text == null || text.Length > TranslationTextLimit) { error = "response"; break; }
-            }
-            if (error == null) data["texts"] = new JArray(texts);
-            else data["error"] = Status(error);
-            return Serialize(data);
-        }
-        internal static string Status(string code)
-        {
-            switch (code)
-            {
-                case "network": case "quota": case "busy": case "disabled": case "invalid": case "length":
-                case "response": case "timeout": case "proxy": case "auth": case "blocked": case "redirect":
-                case "serviceConfig": case "missingKey": case "sourceLanguageError":
-                case "testing": case "testSuccess": case "cacheCleared": case "keyCleared": case "keySaved": case "keySaveFailed":
-                case "restored": case "chatEnabled": case "pendingChat":
-                case "localIdle": case "localPlatform": case "localDownloadFailed": case "localIntegrity":
-                case "localMissing": case "localStartFailed": case "localLength": case "localCancelled":
-                case "localRuntimeDownload": case "localModelDownload": case "localGpuDownload": case "localCpuFallback":
-                case "localReady": case "localVerifying": case "localStarting": case "localRunningGpu": case "localRunningCpu":
-                    return code;
-                default: return "network";
-            }
-        }
-    }
+	internal const int TranslationTextLimit = 48000;
+
+	internal static string Serialize(JToken value)
+	{
+		if (value == null)
+		{
+			throw new ArgumentNullException("value");
+		}
+		using StringWriter stringWriter = new StringWriter(CultureInfo.InvariantCulture);
+		using JsonTextWriter jsonTextWriter = new JsonTextWriter(stringWriter)
+		{
+			Formatting = Formatting.None,
+			StringEscapeHandling = StringEscapeHandling.EscapeHtml
+		};
+		value.WriteTo(jsonTextWriter);
+		jsonTextWriter.Flush();
+		return stringWriter.ToString();
+	}
+
+	internal static JToken FromObject(object value)
+	{
+		return JToken.FromObject(value, JsonSerializer.Create(new JsonSerializerSettings
+		{
+			TypeNameHandling = TypeNameHandling.None,
+			MaxDepth = 64,
+			StringEscapeHandling = StringEscapeHandling.EscapeHtml
+		}));
+	}
+
+	internal static bool RequestId(string id)
+	{
+		if (id != null && id.Length <= 64)
+		{
+			return Regex.IsMatch(id, "\\Acu-[0-9]+-[0-9]+\\z");
+		}
+		return false;
+	}
+
+	internal static string Translation(string id, string language, string[] texts, string error = null)
+	{
+		if (!RequestId(id) || !LanguageSupport.Supported(language))
+		{
+			throw new FormatException("Translation identity");
+		}
+		JObject jObject = new JObject
+		{
+			["id"] = id,
+			["language"] = language
+		};
+		if (error == null)
+		{
+			if (texts == null || texts.Length < 1 || texts.Length > 2)
+			{
+				error = "response";
+			}
+			else
+			{
+				foreach (string text in texts)
+				{
+					if (text == null || text.Length > 48000)
+					{
+						error = "response";
+						break;
+					}
+				}
+			}
+		}
+		if (error == null)
+		{
+			jObject["texts"] = new JArray(texts);
+		}
+		else
+		{
+			jObject["error"] = Status(error);
+		}
+		return Serialize(jObject);
+	}
+
+	internal static string Status(string code)
+	{
+		switch (code)
+		{
+		case "network":
+		case "invalid":
+		case "timeout":
+		case "blocked":
+		case "testing":
+		case "proxy":
+		case "quota":
+		case "auth":
+		case "busy":
+		case "redirect":
+		case "response":
+		case "restored":
+		case "keySaved":
+		case "disabled":
+		case "serviceConfig":
+		case "keySaveFailed":
+		case "localPlatform":
+		case "localStarting":
+		case "missingKey":
+		case "keyCleared":
+		case "localReady":
+		case "localDownloadFailed":
+		case "sourceLanguageError":
+		case "pendingChat":
+		case "testSuccess":
+		case "chatEnabled":
+		case "localLength":
+		case "cacheCleared":
+		case "localMissing":
+		case "localCancelled":
+		case "localIntegrity":
+		case "localVerifying":
+		case "localCpuFallback":
+		case "localGpuDownload":
+		case "localStartFailed":
+		case "localRunningCpu":
+		case "localRunningGpu":
+		case "length":
+		case "localIdle":
+		case "localRuntimeDownload":
+		case "localModelDownload":
+			return code;
+		default:
+			return "network";
+		}
+	}
 }

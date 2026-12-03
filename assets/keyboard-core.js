@@ -64,12 +64,22 @@
         }return out+glyph();
     }
     function lowerBound(array,value){var lo=0,hi=array.length;while(lo<hi){var mid=(lo+hi)>>1;if(array[mid]<value)lo=mid+1;else hi=mid;}return lo;}
-    function Lexicon(data){this.data=data||{};this.wordIndexes={};this.pinyinKeys=Object.keys(this.data.pinyin||{}).sort();}
+    function Lexicon(data){this.data=data||{};this.wordIndexes={};this.learned={};this.pinyinKeys=Object.keys(this.data.pinyin||{}).sort();}
+    Lexicon.prototype.setLearned=function(value){
+        var next={},count=0;if(!value||typeof value!=='object'||Array.isArray(value))return;
+        var codes=Object.keys(value);if(codes.length>13)return;
+        for(var i=0;i<codes.length;i++){
+            var code=codes[i],items=value[code];if(!supported(code)||!Array.isArray(items)||items.length>512)return;
+            next[code]=[];for(var n=0;n<items.length;n++){var word=items[n];if(typeof word!=='string'||word.length<2||word.length>80||/[\s<>&@/\\:0-9]/.test(word)||++count>512)return;next[code].push(word);}
+        }this.learned=next;
+    };
     Lexicon.prototype.words=function(language,prefix){
         if(!prefix)return [];var index=this.wordIndexes[language],data=(this.data.words||{})[language]||[],needle=fold(prefix,language);
         if(!index){index={};for(var i=0;i<data.length;i++){var word=data[i],key=fold(word,language).slice(0,2);if(!index[key])index[key]=[];index[key].push(word);}this.wordIndexes[language]=index;}
         var pool=needle.length>1?index[needle.slice(0,2)]||[]:data,result=[];
-        for(var j=0;j<pool.length&&result.length<8;j++)if(fold(pool[j],language).indexOf(needle)===0&&pool[j]!==prefix)result.push(pool[j]);
+        var personal=this.learned[language]||[];
+        for(var p=0;p<personal.length&&result.length<4;p++)if(fold(personal[p],language).indexOf(needle)===0&&personal[p]!==prefix)result.push(personal[p]);
+        for(var j=0;j<pool.length&&result.length<4;j++)if(fold(pool[j],language).indexOf(needle)===0&&pool[j]!==prefix&&result.indexOf(pool[j])<0)result.push(pool[j]);
         return result;
     };
     Lexicon.prototype.chinese=function(raw,traditional){
@@ -89,7 +99,7 @@
     Model.prototype.type=function(key){
         if(typeof key!=='string'||!key||key.length>8)return;
         var cjk=this.language==='zh'||this.language==='zh-Hant'||this.language==='ja'||this.language==='ko';
-        if(!this.hidden&&cjk&&(/^[a-zA-Z']$/.test(key)||this.language==='ko'&&(L.indexOf(key)>=0||V.indexOf(key)>=0))){
+        if(!this.hidden&&!this.literal&&cjk&&(/^[a-zA-Z']$/.test(key)||this.language==='ko'&&(L.indexOf(key)>=0||V.indexOf(key)>=0))){
             this.begin();var next=this.raw+key;if(next.length>64)return;var preview=this.language==='ko'?korean(next):this.language==='ja'?japanese(next,false,false):next;
             if(this.text.length+preview.length>this.max)return;this.raw=next;return;
         }
@@ -118,5 +128,11 @@
         if(shift&&language!=='ko')rows=rows.map(function(row){return row.map(function(c){return language==='tr'&&c==='i'?'İ':c.toUpperCase();});});
         return rows;
     }
-    return {languages:languages,names:names,supported:supported,configuration:configuration,clean:clean,previousBoundary:previousBoundary,japanese:japanese,korean:korean,layout:layout,Lexicon:Lexicon,Model:Model};
+    function emailCandidates(text,caret){
+        if(typeof text!=='string'||text.length>254||caret!==text.length)return [];
+        var match=text.match(/^([a-zA-Z0-9.!#$%&'*+/=?^_~-]+)@([a-zA-Z0-9.-]*)$/);
+        if(!match)return [];var prefix=match[2].toLowerCase();
+        return ['qq.com','gmail.com','outlook.com','163.com','hotmail.com','icloud.com','yahoo.com'].filter(function(domain){return domain.indexOf(prefix)===0&&domain!==prefix;}).slice(0,3).map(function(domain){return match[1]+'@'+domain;});
+    }
+    return {languages:languages,names:names,supported:supported,configuration:configuration,clean:clean,previousBoundary:previousBoundary,japanese:japanese,korean:korean,layout:layout,emailCandidates:emailCandidates,Lexicon:Lexicon,Model:Model};
 }));

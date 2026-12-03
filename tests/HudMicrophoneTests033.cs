@@ -19,15 +19,17 @@ class HudMicrophoneTests033
     {
         try
         {
-            Check(HudMicrophoneSync.Read() == null && ABI_RC.Systems.Communications.Comms_Manager.VoiceReads == 0, "Before voice readiness, do not invent an unmuted value or access the TTS handler");
+            Check(HudMicrophoneSync.Read() == null && HudMicrophoneSync.ReadMute() == null && ABI_RC.Systems.Communications.Comms_Manager.VoiceReads == 0, "Before voice readiness, do not invent an unmuted value or access voice handlers");
             ABI_RC.Systems.Communications.Comms_Manager.CommsManagerReady = true;
             Check(HudMicrophoneSync.Read() == "live", "Online voice manager can report live even when the web HUD was initially muted");
             ABI_RC.Systems.Communications.Comms_Manager.Muted = true;
             Check(HudMicrophoneSync.Read() == "muted", "Join-mute and native toggle are read from the actual mute flag");
             ABI_RC.Systems.Communications.Comms_Manager.Tts = true;
             Check(HudMicrophoneSync.Read() == "tts", "TTS activity matches native HUD precedence even if microphone capture is muted");
+            Check(HudMicrophoneSync.ReadMute() == true, "Menu continues to offer Unmute during TTS with a muted microphone");
             ABI_RC.Systems.Communications.Comms_Manager.Muted = false;
             Check(HudMicrophoneSync.Read() == "tts", "TTS remains explicit with an open microphone");
+            Check(HudMicrophoneSync.ReadMute() == false, "Menu continues to offer Mute during TTS with an open microphone");
             ABI_RC.Systems.Communications.Comms_Manager.Tts = false;
             Check(HudMicrophoneSync.Read() == "live", "TTS completion returns to the actual live microphone state");
             var sync = new HudMicrophoneSync(); int calls = 0; string last = null;
@@ -44,6 +46,15 @@ class HudMicrophoneTests033
             Check(replacement.Deliver("tts", 2.1f, send) && calls == 6, "Replacement HUD document hydrates independently of the old document cache");
             var failed = new HudMicrophoneSync(); int rejected = 0;
             Check(!failed.Deliver("live", 0, script => { rejected++; return false; }) && failed.Deliver("live", .1f, send) && rejected == 1, "A lifetime-guarded failed send does not acknowledge delivery");
+            var menu = new HudMicrophoneSync(); int menuCalls = 0; bool? lastMute = null;
+            Func<bool?, bool> sendMute = mute => { menuCalls++; lastMute = mute; return true; };
+            Check(!menu.DeliverMute(null, 0, sendMute) && menuCalls == 0, "Menu starts with the native fallback until voice becomes ready");
+            Check(menu.DeliverMute(true, .1f, sendMute) && lastMute == true, "Menu hydrates from the actual mute flag when joining a room");
+            Check(!menu.DeliverMute(true, .15f, sendMute) && menuCalls == 1, "Stable frames do not send duplicate menu events");
+            Check(menu.DeliverMute(false, .2f, sendMute) && lastMute == false, "Menu follows real mute toggles immediately");
+            Check(menu.DeliverMute(null, .3f, sendMute) && lastMute == null, "Voice teardown clears the menu state, returning to the native fallback");
+            Check(!menu.DeliverMute(true, .4f, mute => false) && menu.DeliverMute(true, .41f, sendMute), "A failed menu event is retried, without waiting for the next snapshot");
+            Check(menu.DeliverMute(true, 1.42f, sendMute) && lastMute == true, "Sparse menu heartbeat can recover after web view initialization");
             ABI_RC.Systems.Communications.Comms_Manager.CommsManagerReady = false;
             Check(HudMicrophoneSync.Read() == null, "Voice teardown suppresses native snapshots until the replacement manager is ready");
             Check(HudMicrophoneSync.ReadLevel("live", 0) == 0, "Unready voice capture cannot leave an old speaking level");

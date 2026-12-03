@@ -6,17 +6,19 @@ Use Windows, a .NET SDK capable of building .NET Framework 4.8 projects, the .NE
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -GameDir "D:\SteamLibrary\steamapps\common\ChilloutVR"
 ```
 
-Or set `CHILLOUTVR_DIR` and build `src/ComfortUI.csproj` directly. The project references game and loader assemblies from `GameDir`; they are not redistributed. The current source version is 0.6.1; outputs go to `artifacts/mod/` and `artifacts/ComfortUI-Setup-0.6.1.exe`. Building does not install to or modify the game directory.
+Or set `CHILLOUTVR_DIR` and build `src/ComfortUI.csproj` directly. The project references game and loader assemblies from `GameDir`; they are not redistributed. The current source version is the final 0.6.10 compatibility preview. `build.ps1` writes the DLL to `artifacts/mod/` and creates a version-matched installer in `artifacts/`; it does not install to or modify the game directory.
 
-The installer build computes the payload SHA256 and compiles a temporary copy of `Setup.cs` with the new constant. The checked-in source is not edited. This allows custom builds without breaking the installer's integrity check. Historical `app.manifest` compatibility identity is retained exactly as used in the released executable; the installer AssemblyVersion and user-facing/payload version follow the source version (currently 0.6.1).
+The installer build reads the version from `src/AssemblyInfo.cs`, computes the payload SHA256 and compiles a temporary copy of `Setup.cs` with matching version labels and hash. The checked-in template is not edited during a build. Historical `app.manifest` compatibility identity is retained exactly as used in the released executable; the installer AssemblyVersion and user-facing/payload version follow the source version.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\test.ps1
 ```
 
-The thirteen managed/native test projects use mock Unity/Cohtml/Harmony/HTTP implementations and do not require game binaries or contact translation providers. Newtonsoft.Json is restored from NuGet. Existing test file names retain their historical version suffixes; they compile the current runtime source. UI tests cited in VALIDATION used the installed game's HTML and a private loopback harness; proprietary game fixtures are not included here.
+Set the environment variable CVR_PATH to your own game directory and install Node.js and Edge to run the native Settings page browser fixture. Use Node.js with built-in WebSocket support.
 
-The 0.6.1 stable channel is rebuilt from this source. All ten embedded resources, the DLL/EXE payload and version are checked before packaging. Building and packaging do not install to or change the game directory. Json.NET is compiled against the game's Managed .NET Standard 2.0 API. `build.ps1` then checks every Json.NET type/member reference against both the game and Mono loader assemblies using the installed loader's Mono.Cecil; the dependency binaries are never redistributed or replaced. Both assemblies may share identity 13.0.0.0 while exposing different overloads. This fixes the 0.6.0 startup MissingMethodException. Different build environments may produce different binary hashes; byte-for-byte reproducible builds are not claimed.
+The fourteen managed/native test projects use mock Unity/Cohtml/Harmony/HTTP implementations and do not contact translation providers. Newtonsoft.Json is restored from NuGet. Existing test file names retain their historical version suffixes; they compile current runtime source with isolated game API doubles. UI tests cited in VALIDATION used the installed game's HTML and a private loopback harness; proprietary game fixtures are not included here.
+
+The 0.6.10 preview is built against the installed game and loader assemblies. `build.ps1` verifies the DLL's Json.NET references against both runtime assemblies using the installed loader's Mono.Cecil; neither dependency is redistributed or replaced. Building and packaging do not install to or change the game directory. Different build environments may produce different binary hashes; byte-for-byte reproducible builds are not claimed. In-game testing is still unverified.
 
 Run `node tests/security-bridge052.cjs` for the dependency-free event receiver checks. To run all 637 cases, generate fixtures with `SecurityBridgeTests052.exe <absolute-fixtures.json>` after building that test project and pass the file to the Node script. See [security notes](SECURITY.md) for the scope of these tests. Tests that restore Json.NET use NuGet 13.0.3; an optional `-p:JsonNetPath=<absolute-compatible-dll>` reference allows a separate run against the installed loader's 13.0.4 copy.
 

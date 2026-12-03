@@ -24,11 +24,11 @@ class KeyboardLifecycleTests063
  }
  static void Command(CohtmlViewTarget target,string action,string session=null){KeyboardInput.Queue(target,UiDataJson.Serialize(new JObject{["session"]=session??(string)Get("session"),["action"]=action}));}
  static void Main(){
-  KeyboardInput.Install(new HarmonyLib.Harmony());Check(HarmonyLib.Harmony.Methods.Count==4,"Show, close, submit and menu toggle hooks install");
+  KeyboardInput.Install(new HarmonyLib.Harmony());Check(HarmonyLib.Harmony.Methods.Count==5,"Show, close, submit, menu toggle and desktop login guard hooks install");
   CohtmlViewTarget view;var manager=Start(out view);var session=(string)Get("session");
   var desktop=(WindowsKeyboardInput)Get("desktop");desktop.Active=true;Command(view,"cancel");KeyboardInput.Tick(manager.Owner,view,new ComfortMod.Preferences());
   Check(manager.CloseCount==1&&!manager.IsViewShown&&!manager.InputLocked&&!manager.CursorUnlocked,"Validated cancellation executes the native close/unlock exactly once");
-  Check(!desktop.Active&&(string)Get("session")==null&&Get("manager")==null,"Cancellation disposes Windows input and clears session owner");
+  Check(!desktop.Active&&(string)Get("session")==null&&Get("manager")==null,"Cancellation disposes Windows input and clears session owner");KeyboardInput.TickCloseNotifications();
   Check(view.Events.Exists(e=>(string)e["kind"]=="closed"&&(string)e["session"]==session),"Native closure emits a typed closed notification for the matching session");
   manager=Start(out view);Command(view,"cancel","0".PadLeft(32,'0'));KeyboardInput.Tick(manager.Owner,view,new ComfortMod.Preferences());Check(manager.CloseCount==0&&manager.InputLocked,"Stale cancellation cannot close a newer input");
   var foreign=new CohtmlViewTarget();Command(foreign,"cancel");KeyboardInput.Tick(manager.Owner,view,new ComfortMod.Preferences());Check(manager.CloseCount==0,"A different view cannot cancel the active keyboard");
@@ -63,11 +63,12 @@ namespace ABI_RC.Core.Player{public class PlayerSetup{public static PlayerSetup 
 namespace ABI_RC.Core.UI{public class CohtmlControlledView{public int Width=1520,Height=420;}}
 namespace ABI_RC.Core.UI.UIRework{
  public class CVRUIManagerBase{protected CohtmlControlledView cohtmlView=new CohtmlControlledView();protected UnityEngine.Renderer _uiRenderer=new UnityEngine.Renderer();public CohtmlControlledView Owner=>cohtmlView;}
- public class CVRUIManagerBaseInput:CVRUIManagerBase{public bool IsViewShown=true;public void ToggleView(bool show){IsViewShown=show;}}
+ public class CVRUIManagerBaseInput:CVRUIManagerBase{public bool IsViewShown=true;public void ToggleView(bool show){IsViewShown=show;}public void OnKeyboardShow(string targetId){}}
 }
 namespace ABI_RC.Core.InteractionSystem{public class ViewManager:CVRUIManagerBaseInput{} public class CVR_MenuManager:CVRUIManagerBaseInput{}}
 namespace ABI_RC.Core.UI.UIRework.Managers{
  public class KeyboardManager:CVRUIManagerBaseInput{
+  public static KeyboardManager Instance;public KeyboardManager(){Instance=this;}
   public Action Closing;public bool InputLocked=true,CursorUnlocked=true;public int CloseCount;
   public void ShowKeyboard(){}private void OnKeyboardSubmit(){}
   private void OnKeyboardClose(){Closing?.Invoke();CloseCount++;ToggleView(false);InputLocked=false;CursorUnlocked=false;}
@@ -75,12 +76,12 @@ namespace ABI_RC.Core.UI.UIRework.Managers{
  }
 }
 namespace ComfortUI{
- internal class ComfortMod{internal class Preferences{public bool keyboardEnabled=true,keyboardSystemInput=true;}}
+ internal class ComfortMod{internal class Preferences{public bool keyboardEnabled=true,keyboardSystemInput=true,keyboardLearning=true;}}
  internal class CohtmlViewTarget{internal bool IsCurrent=true,ThrowOnSend;internal List<JObject> Events=new List<JObject>();internal bool Keyboard(string json){if(ThrowOnSend)throw new Exception("simulated stale UI");Events.Add(JObject.Parse(json));return true;}}
  internal class WindowsKeyboardInput:IDisposable{
   internal bool Active;internal struct Bounds{internal int X,Y,Width,Height;}
-  internal struct State{internal string Text,Action;internal int Start,End;internal bool Composing,Focused;}
-  internal State? Read(){return null;}internal void Blur(){Active=false;}public void Dispose(){Active=false;}internal bool Move(Bounds b){return true;}
+  internal struct Snapshot{internal string Text,Action;internal int Start,End;internal bool Composing,Focused;}
+  internal Snapshot? Read(){return null;}internal void Blur(){Active=false;}public void Dispose(){Active=false;}internal bool Move(Bounds b){return true;}
   internal void Write(string s,int start,int end){}internal void UseLanguage(string s){}
   internal bool Open(IntPtr w,Bounds b,string s,int start,int end,int max,bool hidden,bool multiline){Active=true;return true;}
   internal static IntPtr FindGameWindow(){return new IntPtr(1);}internal static bool GameIsForeground(IntPtr w){return false;}

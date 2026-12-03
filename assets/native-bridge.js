@@ -18,9 +18,9 @@
             if(closed)return;
             var data=parse(json,8388608);
             if(!data || data.protocol!==1 || typeof data.context!=='string' || !/^(main|quick|login|keyboard|hud)$/.test(data.context) || !record(data.preferences) || typeof data.chatEnabled!=='boolean' || !localState(data.localModelState) || !(data.microphone===null || typeof data.microphone==='string' && /^(muted|live|tts)$/.test(data.microphone)) || !record(data.existingTranslations) || !record(data.settingsTranslations) || !record(data.locales) || typeof data.styles!=='string' || data.styles.length>400000)return;
-            if(started){if(window.ComfortUI){ComfortUI.updatePreferences(data.preferences,true);ComfortUI.chatState(data.chatEnabled);}return;}
+            if(started){if(data.context===window.__comfortContext)window.__comfortHost.desktopLogin=data.desktopLogin===true;if(window.ComfortUI){ComfortUI.updatePreferences(data.preferences,true);ComfortUI.chatState(data.chatEnabled);}return;}
             window.__comfortContext=data.context;
-            window.__comfortHost={native:true,preferences:data.preferences};
+            window.__comfortHost={native:true,preferences:data.preferences,desktopLogin:data.desktopLogin===true};
             window.__comfortChatEnabled=data.chatEnabled;
             window.__comfortLocalModelState=data.localModelState;
             window.__comfortMicState=data.microphone;
@@ -42,6 +42,26 @@
         });
         engine.on('ComfortUI_KeyboardState',function(json){
             if(!closed && started && window.__comfortContext==='keyboard' && window.ComfortKeyboard)ComfortKeyboard.receive(json);
+        });
+        engine.on('ComfortUI_LoginInputMode',function(json){
+            if(closed || !started || window.__comfortContext!=='login')return;
+            var data=parse(json,256);
+            if(!data || typeof data.desktopLogin!=='boolean' || (data.focus!==undefined && data.focus!=='email' && data.focus!=='password'))return;
+            window.__comfortHost.desktopLogin=data.desktopLogin;
+            // Native PC guard can stop a request before the initial mode is ready.
+            // Restore only the known field, after that callback has returned.
+            if(data.desktopLogin && data.focus){var field=document.getElementById(data.focus);if(field && field.tagName==='INPUT' && (field.type==='text'||field.type==='password'))field.focus();}
+        });
+        engine.on('ComfortUI_Easter67State',function(json){
+            if(closed || !started || window.__comfortContext!=='main' || !window.ComfortUI || typeof ComfortUI.easter67State!=='function')return;
+            var data=parse(json,256);
+            if(!data || typeof data.state!=='string' || !/^(loading|running|stopped|error)$/.test(data.state))return;
+            ComfortUI.easter67State(data.state);
+        });
+        engine.on('ComfortUI_MicrophoneMute',function(json){
+            if(closed || !started || window.__comfortContext!=='main' || !window.ComfortUI || typeof ComfortUI.microphoneMute!=='function')return;
+            var data=parse(json,32);
+            if(data && (data.muted===null || typeof data.muted==='boolean'))ComfortUI.microphoneMute(data.muted);
         });
         engine.on('ComfortUI_TranslationNotice',function(json){
             if(closed || !started || !window.ComfortUI)return;

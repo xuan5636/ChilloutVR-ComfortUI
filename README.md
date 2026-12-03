@@ -1,18 +1,19 @@
 # Comfort UI for ChilloutVR
 
-An unofficial Windows / Mono MelonLoader mod for a calmer, more consistent ChilloutVR interface.
-非官方 ChilloutVR 界面模组：柔和配色、统一控件、多语言和可选翻译。
+> **Development and maintenance have ended (2026-12-03).** [Comfort UI 0.6.10](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/tag/v0.6.10) is the final compatibility preview. Downloads and source remain available, but no further fixes, support or compatibility updates are planned. New ChilloutVR versions may break the mod. [Previous releases](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases) are still available.
+>
+> **本项目已停止更新和维护（2026-12-03）。** [0.6.10](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/tag/v0.6.10) 是最终兼容预览版。源码和下载继续保留，但不再计划提供修复、技术支持或新版本适配。游戏更新后可能无法使用本模组。[历史版本](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases) 仍可下载。
 
-> **Keyboard fixes in 0.6.3:** the reporting user has tested and confirmed the reported close/stranded-panel, PC centering and CJK-label problems are fixed. Upgrade from 0.6.0–0.6.2 to [0.6.3](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/tag/v0.6.3). Older affected releases retain their warnings. See [verification scope](docs/VALIDATION.md).
-> **0.6.3 已修复键盘问题：** 用户已测试确认此前报告的关闭残留、游戏输入未释放、PC 居中和中日韩功能文字显示问题。建议旧 0.6 用户升级本版，替代此前暂用 0.5.2 的建议。保留原版五排键位及个人设置。
+An unofficial Windows / Mono MelonLoader mod for a calmer, more consistent ChilloutVR interface.  
+非官方 ChilloutVR 界面模组：柔和配色、统一控件、多语言和可选翻译。
 
 | Download / 下载 | Use / 用途 |
 | --- | --- |
-| [CVRComfortUI.dll](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/download/v0.6.3/CVRComfortUI.dll) | Manual installation into the game's `Mods` folder / 手动安装 |
-| [ComfortUI-Setup-0.6.3.exe](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/download/v0.6.3/ComfortUI-Setup-0.6.3.exe) | Standalone installer, update and removal / 独立安装程序 |
-| [ComfortUI-Manual-0.6.3.zip](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/download/v0.6.3/ComfortUI-Manual-0.6.3.zip) | DLL and installation instructions / DLL 与说明 |
-| [Source archive](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/download/v0.6.3/ComfortUI-Source-0.6.3.zip) | Mod, interface assets, installer and tests / 源码包 |
-| [SHA256SUMS.txt](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/download/v0.6.3/SHA256SUMS.txt) | Download integrity / 下载完整性校验 |
+| [ComfortUI-Setup-0.6.10.exe](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/download/v0.6.10/ComfortUI-Setup-0.6.10.exe) | Windows installer / 安装程序 |
+| [ComfortUI-Manual-0.6.10.zip](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/download/v0.6.10/ComfortUI-Manual-0.6.10.zip) | DLL, instructions and notices / 手动安装包、说明与授权 |
+| [CVRComfortUI.dll](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/download/v0.6.10/CVRComfortUI.dll) | Standalone DLL / 独立模组文件 |
+| [ComfortUI-Source-0.6.10.zip](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/download/v0.6.10/ComfortUI-Source-0.6.10.zip) | Source / 源码 |
+| [SHA256SUMS.txt](https://github.com/xuan5636/ChilloutVR-ComfortUI/releases/download/v0.6.10/SHA256SUMS.txt) | File checksums / 文件校验值 |
 
 ## Features / 功能
 
@@ -32,14 +33,14 @@ An unofficial Windows / Mono MelonLoader mod for a calmer, more consistent Chill
 
 ## Compatibility / 兼容范围
 
-Development target: **ChilloutVR `2026r182-hf4` (`public-nightly`)**, Unity `2022.3.58f1`, **Mono MelonLoader `0.8.0-ci.2548`**, Windows, .NET Framework 4.8.
-Other game branches or loader builds have not been certified. The installer opens a checksum-verified official MelonLoader installer if a Mono loader is missing; this does not certify every runtime it offers.
+Build target for the 0.6.10 preview: ChilloutVR `2026.3.0 (public-scripting)`, Steam build `26885658`, Unity `6000.3.26f1`, **Mono MelonLoader `0.8.0-ci.2548`**, Windows, .NET Framework 4.8.
+The installer checks for the matching loader and leaves it unchanged. Compatibility with later game builds, other branches and other loader versions is unverified.
 
-This is a stable-channel release, not a claim of bug-free operation. Automated managed, native Windows child-control and muted offline browser checks are documented in [validation](docs/VALIDATION.md). The reporting user confirmed the reported keyboard fixes on their PC. Broader Cohtml/physical IME/Win+H/VR compatibility, other computers and long sessions remain unverified. The [fixed typed data bridge](docs/SECURITY.md) is retained.
+The final preview passed targeted offline checks for the menus and microphone state. The full suite stopped at a Windows IME test. Live in-game PC/VR, IME and Win+H testing are unverified. See [validation](docs/VALIDATION.md).
 
 ## Install / 安装
 
-1. Exit ChilloutVR normally. Run the EXE and select the game folder; follow the official loader guide if required. Then choose **安装 / 更新模组**.
+1. Exit ChilloutVR normally. Run the EXE and select the game folder; the installer requires the compatible loader to be present. Then choose **安装 / 更新模组**.
 2. Or install Mono MelonLoader yourself and place **only `CVRComfortUI.dll`** into `ChilloutVR/Mods/`. Do not install both copies of the same DLL under different names.
 3. Start the game normally. Interface settings are in **Settings → Interface & display** and **Settings → Translation**.
 
@@ -55,7 +56,7 @@ Updates preserve `UserData/ComfortUI/preferences.json`. The installer backs up p
 - `assets/`: JavaScript, CSS and local language dictionaries embedded into the DLL.
 - `installer/`: standalone Windows installer source.
 - `tests/`, `test.ps1`: managed regression tests using mock Unity/Cohtml/HTTP implementations.
-- `release/rc.json`: current publication metadata matching the CVRMG Bot format.
+- `release/rc.json`: historical CVRMG Bot metadata for 0.6.3. The final preview has not been submitted to CVRMG.
 
 Keyboard data has separate [CC BY-SA/MIT/Apache attribution](docs/KEYBOARD-DATA.md).
 

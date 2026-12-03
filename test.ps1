@@ -19,6 +19,16 @@ $cases = @(
 New-Item -ItemType Directory -Path (Join-Path $projectRoot 'artifacts/tests') -Force | Out-Null
 Push-Location $projectRoot
 try {
+    & node --check (Join-Path $projectRoot 'assets/keyboard.js')
+    if ($LASTEXITCODE -ne 0) { throw 'Keyboard script syntax check failed.' }
+    & node --check (Join-Path $projectRoot 'assets/keyboard-layout-bridge.js')
+    if ($LASTEXITCODE -ne 0) { throw 'Keyboard layout bridge syntax check failed.' }
+    & node (Join-Path $projectRoot 'tests/keyboard060.cjs')
+    if ($LASTEXITCODE -ne 0) { throw 'Keyboard engine test failed.' }
+    & node (Join-Path $projectRoot 'tests/keyboard-layout-bridge069.cjs')
+    if ($LASTEXITCODE -ne 0) { throw 'Keyboard DOM compatibility test failed.' }
+    & node (Join-Path $projectRoot 'tests/settings-compat0610.cjs')
+    if ($LASTEXITCODE -ne 0) { throw 'Native settings compatibility test failed.' }
     foreach ($case in $cases) {
         $testOutput = Join-Path $projectRoot ('artifacts/tests/' + $case.Name)
         & dotnet build (Join-Path $projectRoot ('tests/' + $case.Name + '.csproj')) -c Release -o $testOutput

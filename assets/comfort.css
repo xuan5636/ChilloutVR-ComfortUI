@@ -1,4 +1,4 @@
-/* Comfort UI 0.3.0. Native data, controls and hit surfaces; no mixed-unit calc or backdrop filters. */
+/* Comfort UI 0.6.10. Native data, controls and hit surfaces; no mixed-unit calc or backdrop filters. */
 :root { --cu-bg:#282c33;--cu-panel:#343a43;--cu-hover:#424953;--cu-line:#616874;--cu-text:#fafbfc;--cu-muted:#c1c6cc;--cu-panel-text:#fafbfc;--cu-panel-muted:#c8ccd2;--cu-accent:#c1cbdc;--cu-ink:#12161b;--cu-icon-bg:#454f60;--cu-icon-colour:#c1cbdc;--cu-native-accent:#657082;--cu-danger:#634c52;--cu-danger-text:#fafbfc;--cu-positive:#4b625e;--cu-positive-text:#fafbfc; }
 html[data-comfort-enabled="true"] {
  --menu-primary:var(--cu-panel) !important;--menu-primary-darker:var(--cu-bg) !important;--menu-primary-rgba:var(--cu-panel) !important;
@@ -17,6 +17,18 @@ html[data-comfort-enabled="false"] #comfort-translation.cu-only,
 /* Original mode hides only the injected panel and dashboard. The dock stays alive
    so the resume control remains reachable after returning to native UI. */
 html[data-comfort-enabled="false"] #comfort-keybinding.cu-only{ display:none !important; }
+html[data-comfort-enabled="false"] #comfort-67-support.cu-only { display:none !important; }
+
+/* An optional local surprise; the original support links remain untouched. */
+html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-67-support { display:flex;align-items:center;width:100%;min-height:106px;box-sizing:border-box;margin:0 0 28px;padding:16px 20px;border:2px solid var(--cu-line);border-radius:16px;background-color:var(--cu-panel); }
+#comfort-67-support .cu-button { display:block;flex:none;width:auto;min-width:128px;min-height:70px;box-sizing:border-box;padding:12px 24px;border:2px solid var(--cu-line);border-radius:12px;background-color:var(--cu-hover);color:var(--cu-panel-text);font-family:var(--cu-font);font-size:30px;line-height:1.35;cursor:pointer;text-align:center; }
+#comfort-67-support .cu-67-launch { font-size:38px;font-weight:600;letter-spacing:2px; }
+#comfort-67-support .cu-67-confirm { display:flex;align-items:center;margin-left:18px; }
+#comfort-67-support .cu-67-continue { background-color:var(--cu-accent);border-color:var(--cu-accent);color:var(--cu-ink); }
+#comfort-67-support .cu-67-cancel { margin-left:12px;background-color:var(--cu-panel); }
+#comfort-67-support .cu-button:hover { background-color:var(--cu-hover); }
+#comfort-67-support .cu-button:focus { outline:3px solid var(--cu-accent);outline-offset:3px; }
+#comfort-67-support .cu-button:disabled { opacity:0.55;cursor:default; }
 
 html[data-comfort-enabled="true"] body,
 html[data-comfort-enabled="true"] button,
@@ -68,7 +80,9 @@ html[data-comfort-enabled="true"][data-comfort-context="main"] .wrapper > .toolb
 
 html[data-comfort-enabled="true"][data-comfort-context="main"] .wrapper > .toolbar #search-btn { position:relative;width:100%;height:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;text-align:left;margin:0;padding:12px 16px;border:2px solid transparent;border-radius:14px;font-size:32px;color:var(--cu-text); }
 
-html[data-comfort-enabled="true"][data-comfort-context="main"] .wrapper > .toolbar #search-btn:before { content:"⌕";font-size:48px;line-height:1;margin-right:14px; }
+html[data-comfort-enabled="true"][data-comfort-context="main"] .wrapper > .toolbar #search-btn:before { content:"";display:block;flex:none;width:30px;height:30px;box-sizing:border-box;border:4px solid currentColor;border-radius:50%;margin:0 14px 0 2px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] .wrapper > .toolbar #search-btn:after { content:"";position:absolute;left:42px;top:calc(50% + 9px);width:15px;height:4px;border-radius:2px;background-color:currentColor;transform:rotate(45deg);transform-origin:left center; }
 
 html[data-comfort-enabled="true"][data-comfort-context="main"] .wrapper > .toolbar .button:hover { background-color:var(--cu-hover);filter:none; }
 
@@ -82,6 +96,13 @@ html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-micropho
 html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone .action-mute img { width:48px;height:48px;margin:0 0 6px;pointer-events:none; }
 
 html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone .action-mute:hover { background-color:var(--cu-hover);filter:none; }
+
+html[data-comfort-context="main"] #comfort-microphone .cu-main-mic-face { display:none; }
+html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone[data-comfort-mic-known] .action-mute { font-size:0;color:transparent; }
+html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone[data-comfort-mic-known] .action-mute > img { visibility:hidden; }
+html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone[data-comfort-mic-known] .cu-main-mic-face { position:absolute;left:12px;right:12px;top:12px;bottom:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;color:var(--cu-text);font-size:28px;line-height:1.15;text-align:center;--cu-hud-stroke:3px; }
+html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone .cu-main-mic-icon { display:block;position:relative;flex:none;width:48px;height:48px;margin:0 0 6px; }
+html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone .cu-main-mic-label { max-width:94%;font-weight:600; }
 
 html[data-comfort-enabled="false"] #comfort-microphone { display:none !important; }
 
@@ -286,6 +307,8 @@ html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .option
 
 html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .inp_toggle.cu-native-toggle { display:flex;position:relative;width:520px;max-width:100%;height:94px;min-height:94px;padding:5px;margin:0;box-sizing:border-box;border:2px solid var(--cu-line);border-radius:14px;background:transparent; }
 
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .inp_toggle.cu-native-toggle:before { content:none;display:none; }
+
 html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .cu-native-toggle-option { display:block;position:relative;flex:1;min-width:0;margin:0;padding:16px 14px;box-sizing:border-box;font-size:30px;line-height:1.4;border:0;border-radius:10px;background-color:transparent;color:var(--cu-text); }
 
 html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .cu-native-toggle-option[aria-pressed="true"] { background-color:var(--cu-accent);color:var(--cu-ink); }
@@ -299,13 +322,24 @@ html[data-comfort-enabled="false"] .cu-native-toggle-option { display:none !impo
 html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .inp_dropdown,
 html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .inp_dropdown_large { box-sizing:border-box;width:100% !important;min-height:94px;height:94px;margin:0;border:2px solid var(--cu-line);border-radius:14px;background-color:var(--cu-panel); }
 
-html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .dropdown-value { display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:16px 52px 16px 18px;font-size:30px;line-height:1.4;border-radius:12px;background-color:var(--cu-panel);color:var(--cu-panel-text); }
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .dropdown-value { display:block;box-sizing:border-box;width:100%;height:100%;padding:0 52px;font-size:30px;line-height:90px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:12px;background-color:var(--cu-panel);color:var(--cu-panel-text); }
 
 html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .dropdown-value:after { content:"";position:absolute;right:22px;top:28px;width:14px;height:14px;border:3px solid var(--cu-panel-muted);border-top-width:0;border-left-width:0;transform:rotate(45deg); }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .cu-native-dropdown-arrow > .dropdown-value:after { content:none;display:none; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .cu-native-dropdown-arrow > .dropdown-arrow { top:50%;right:20px;width:26px;height:26px;margin-top:-13px;pointer-events:none; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .dropdown-value:hover,
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .dropdown-value:focus { background-color:var(--cu-hover); }
 
 html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .inp_dropdown.open { z-index:100; }
 
 html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .valueList { top:96px;box-sizing:border-box;max-height:430px;padding:6px;border:2px solid var(--cu-line);border-radius:14px;background-color:var(--cu-panel);overflow-y:auto; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .cu-native-dropdown > .valueList[data-scroll] { top:100%;left:0;right:auto;width:100% !important;margin:0;padding:6px 34px 6px 6px;overflow:hidden; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .cu-native-dropdown.up > .valueList[data-scroll] { top:auto;bottom:100%; }
 
 html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .listValue { box-sizing:border-box;min-height:78px;padding:16px 18px;font-size:29px;line-height:1.4;white-space:normal;border:0;border-radius:10px;color:var(--cu-panel-text); }
 
@@ -814,72 +848,96 @@ html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-dashboar
 
 html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home { height:1144px;padding:0; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard { padding:20px; }
+/* Native quick home stays in its original hierarchy. Fixed section geometry is
+   available on the first visible frame, including when Cohtml starts hidden.
+   Do not set display on .quickmenu-home: native .hide/.hidden control navigation. */
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home > .primary-buttons-container { position:absolute;top:20px;left:20px;display:flex;width:1206px;height:180px;margin:0;padding:0; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .cu-dashboard-heading { height:94px;margin-bottom:12px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home > .primary-buttons-container > .row { display:flex;width:603px;height:180px;margin:0;justify-content:space-around; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .cu-dashboard-heading h1 { font-size:46px;margin:6px 0; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .quick-button { flex:1 1 46%;min-width:0;width:46%;height:174px;margin:0 10px;padding:12px 8px;justify-content:center; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .cu-dashboard-heading p { display:none; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .quick-button .icon { order:0;width:112px;height:112px;transform:scale(0.45);margin:-24px 0; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .cu-dashboard-hint { font-size:24px;padding:12px 16px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .quick-button .label { order:1;flex:none;width:100%;min-height:38px;font-size:30px;line-height:1.3;padding:0; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .primary-buttons-container { position:relative;top:auto;left:auto;display:block;flex:none;width:100%;height:156px;margin:0 0 14px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .quick-button .inner-toggle { order:2;flex:none;width:100%;height:38px;min-height:38px;margin:4px 0 0;padding:4px;font-size:20px;line-height:1.2; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .primary-buttons-container > .row,
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .quick-buttons-container > .row { display:none; }
+/* 2026.3 puts paired flight and VR tracking actions in a native stack.
+   Size that stack to the same cell as its neighbors without changing display
+   or event handling, so the game's hidden and disabled states still apply. */
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .half-quick-buttons-container { flex:1 1 46%;min-width:0;width:46%;height:174px;margin:0 10px;padding:0; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .cu-native-grid { width:100%;height:100%;display:flex;flex-wrap:wrap;align-content:flex-start; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .half-quick-button { flex:1;min-width:0;min-height:0;width:100%;height:auto;padding:0 10px;box-sizing:border-box;border:2px solid var(--cu-line);border-radius:16px;background-color:var(--cu-panel);color:var(--cu-panel-text); }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .primary-buttons-container .quick-button { flex:none;width:23%;height:156px;margin:0 1%;padding:10px 8px;justify-content:center; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .half-quick-button + .half-quick-button { margin-top:10px; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .primary-buttons-container .quick-button .icon { order:0;width:112px;height:112px;transform:scale(0.45);margin:-28px 0; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .half-quick-button .icon { position:static;flex:none;transform:scale(0.46);transform-origin:center center;margin:0 -24px; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .primary-buttons-container .quick-button .label { order:1;flex:none;width:100%;min-height:38px;font-size:30px;line-height:1.3;padding:0; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .half-quick-button .label { flex:1;min-width:0;width:auto;font-size:29px;line-height:1.15;padding:0 8px;overflow:hidden; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .primary-buttons-container .quick-button .inner-toggle { order:2;flex:none;width:100%;height:34px;min-height:34px;margin:4px 0 0;padding:4px;font-size:20px;line-height:1.2; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"][data-comfort-text="large"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .half-quick-button .label { font-size:32px; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .quick-buttons-container { position:relative;left:auto;top:auto;display:block;flex:none;width:100%;height:390px;margin:0 0 14px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .half-quick-button:not(.disabled):hover { background-color:var(--cu-hover); }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .quick-buttons-container .quick-button { flex:none;width:31.3%;height:116px;margin:0 1% 12px;padding:8px;flex-direction:row;align-items:center;justify-content:flex-start; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .half-quick-button.active-toggleable:not(.disabled) { border-color:var(--cu-accent);background-color:var(--cu-icon-bg); }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .quick-buttons-container .quick-button .icon { width:112px;height:112px;transform:scale(0.44);margin:-16px -18px;flex:none; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .primary-buttons-container .half-quick-button.disabled { background-color:var(--cu-bg);color:var(--cu-panel-muted);box-shadow:none; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .quick-buttons-container .quick-button .label { flex:1;min-width:0;font-size:28px;text-align:left;padding:0 6px; }
+/* Keep native tab widths and drag range stable when hovering. */
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .container-tabs .tab { border:2px solid var(--cu-line);border-radius:14px;background-color:var(--cu-panel); }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .notification-container { position:relative;left:auto;top:auto;flex:none;width:100%;height:238px;margin:0 0 14px;padding:12px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .container-tabs .tab:hover { width:160px;height:160px;filter:none;background-color:var(--cu-hover); }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .notification-container .header-container { height:64px;min-height:64px;margin:0 0 10px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .container-tabs .tab.selected { border-color:var(--cu-accent);background-color:var(--cu-icon-bg); }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .notification-container .header-button { height:58px;min-height:58px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .container-tabs .scroll-bg { background-color:var(--cu-line); }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .notification-container .scroll-view { height:142px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .container-tabs .scroll-overlay { background-color:var(--cu-accent); }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container { position:relative;top:auto;left:auto;flex:none;width:100%;height:148px;margin:0; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home > .quick-buttons-container { position:absolute;left:20px;top:214px;display:block;width:1206px;height:390px;margin:0;padding:0; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container .game-greeting { top:12px;left:18px;width:68%;font-size:27px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home > .quick-buttons-container > .row { display:flex;width:1206px;height:184px;margin:0 0 12px;justify-content:space-around; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container .game-time { top:8px;left:auto;right:18px;width:28%;font-size:44px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .quick-buttons-container .quick-button { flex:1;min-width:0;width:18%;height:184px;margin:0 10px;padding:8px;flex-direction:column;align-items:center;justify-content:center; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container .game-time div { top:10px;right:0;font-size:28px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .quick-buttons-container .quick-button .icon { width:112px;height:112px;transform:scale(0.44);margin:-20px 0;flex:none; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container .game-week-day { top:84px;left:auto;right:18px;width:30%;text-align:right;font-size:22px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .quick-buttons-container .quick-button .label { flex:none;width:100%;min-width:0;font-size:26px;text-align:center;padding:0 6px; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container .game-date { top:112px;left:auto;right:18px;width:30%;text-align:right;font-size:20px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home > .notification-container { position:absolute;left:20px;top:624px;width:1206px;height:238px;margin:0;padding:12px; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container .game-version { top:52px;left:18px;width:68%;font-size:20px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .notification-container .header-container { height:64px;min-height:64px;margin:0 0 10px; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container .game-fps-caption { top:88px;left:18px;font-size:24px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .notification-container .header-button { height:58px;min-height:58px; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container .game-fps-value { top:88px;left:100px;font-size:24px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .notification-container .scroll-view { height:142px; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container .game-ping-caption { top:88px;left:240px;font-size:24px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home > .game-information-container { position:absolute;top:882px;left:20px;width:1206px;height:218px;margin:0; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container .game-ping-value { top:88px;left:330px;font-size:24px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .game-information-container .game-greeting { top:16px;left:18px;width:68%;font-size:29px; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container .game-vcping-caption { top:116px;left:18px;font-size:20px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .game-information-container .game-time { top:14px;left:auto;right:18px;width:28%;font-size:52px; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper #comfort-dashboard .game-information-container .game-vcping-value { top:116px;left:170px;font-size:20px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .game-information-container .game-time div { top:10px;right:0;font-size:30px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .game-information-container .game-week-day { top:112px;left:auto;right:18px;width:30%;text-align:right;font-size:24px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .game-information-container .game-date { top:150px;left:auto;right:18px;width:30%;text-align:right;font-size:23px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .game-information-container .game-version { top:68px;left:18px;width:68%;font-size:22px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .game-information-container .game-fps-caption { top:116px;left:18px;font-size:26px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .game-information-container .game-fps-value { top:116px;left:108px;font-size:26px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .game-information-container .game-ping-caption { top:116px;left:248px;font-size:26px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .game-information-container .game-ping-value { top:116px;left:338px;font-size:26px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .game-information-container .game-vcping-caption { top:160px;left:18px;font-size:23px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="quick"] #quickmenu-wrapper .quickmenu-home .game-information-container .game-vcping-value { top:160px;left:190px;font-size:23px; }
 
 /* Unified interface settings are embedded in the existing game Settings pages. One scroll surface. */
 
@@ -1392,7 +1450,7 @@ html[data-comfort-enabled="true"][data-comfort-context="main"][data-comfort-text
 
 html[data-comfort-enabled="true"][data-comfort-context="quick"][data-comfort-text="large"] #quickmenu-wrapper .quick-button .label { font-size:33px; }
 
-html[data-comfort-enabled="true"][data-comfort-context="quick"][data-comfort-text="large"] #quickmenu-wrapper #comfort-dashboard .quick-buttons-container .quick-button .label { font-size:31px; }
+html[data-comfort-enabled="true"][data-comfort-context="quick"][data-comfort-text="large"] #quickmenu-wrapper .quickmenu-home .quick-buttons-container .quick-button .label { font-size:31px; }
 
 html[data-comfort-enabled="true"][data-comfort-tone="light"] .toolbar > .toolbar-btn img,
 html[data-comfort-enabled="true"][data-comfort-tone="light"] .content-shortcuts img,
@@ -1563,6 +1621,60 @@ html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .cu-nat
 html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .cu-native-segments > .valueList.cu-segmented > .cu-native-selected { background-color:transparent; }
 html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .cu-native-segments { padding:0; }
 html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .cu-native-segments > .valueList.cu-segmented { min-height:90px; }
+
+/* The game update replaced some dropdown settings with native segmented controls.
+   Style those native options in place so the game's original save handlers remain active. */
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background { box-sizing:border-box;width:100%;min-width:0;padding:18px 22px;margin-bottom:20px;border:1px solid var(--cu-line);border-radius:16px;background-color:var(--cu-bg) !important;color:var(--cu-text); }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings > .list-content[data-scroll] { padding-right:42px;overflow:hidden; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings > .list-filter > .scroll-content[data-scroll] { overflow:hidden; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .row-divider,
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .valueList .row-divider { border-top-color:var(--cu-line);border-top-width:1px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .scroll-track { background-color:var(--cu-hover); }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .scroll-thumb { background-color:var(--cu-muted); }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .row-wrapper { display:flex;flex-wrap:nowrap;align-items:center;gap:14px;min-width:0; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .option-caption { box-sizing:border-box;flex:0 1 38%;width:auto;min-width:210px;margin:0;padding:18px 10px 18px 0;font-size:32px;line-height:1.35; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .option-input { box-sizing:border-box;flex:1 1 62%;width:auto;min-width:0;max-width:100%;padding:12px 0;align-items:stretch; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_segmented_control { display:flex;flex:0 1 520px;width:520px;max-width:100%;height:auto;min-height:84px;box-sizing:border-box;padding:5px;overflow:hidden;border:2px solid var(--cu-line);border-radius:14px;background-color:transparent;color:var(--cu-text); }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_segmented_control > .segmented-option { display:flex;flex:1 1 0;align-items:center;justify-content:center;min-width:0;min-height:70px;box-sizing:border-box;padding:12px 8px;border:0;border-radius:10px;background-color:transparent;color:var(--cu-text);font-size:27px;line-height:1.3;text-align:center;white-space:normal; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_segmented_control > .segmented-option:hover { background-color:var(--cu-hover); }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_segmented_control > .segmented-option.active { background-color:var(--cu-accent);color:var(--cu-ink); }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_segmented_control > .segmented-option-divider { flex:0 0 2px;width:2px;margin:12px 2px;background-color:var(--cu-line); }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .option-input.vertical-pack { display:flex;flex-direction:column;align-items:stretch;gap:10px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_slider_wrapper { display:flex;flex:1 1 auto;width:100%;min-width:0;align-items:center;gap:8px; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_slider_wrapper .inp_slider { flex:1 1 auto;width:auto;min-width:0; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_button_bar { display:flex;flex-wrap:nowrap;align-items:stretch;gap:5px;width:100%;min-width:0; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_button_bar .inp_button { flex:1 1 0;width:auto;min-width:0;min-height:54px;padding:8px 4px;box-sizing:border-box;border:1px solid var(--cu-line);border-radius:8px;background-color:var(--cu-panel);color:var(--cu-panel-text);font-size:23px;line-height:1.3; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_button_bar .imperialDisplay { flex:1.25 1 0;width:auto;min-width:0;min-height:54px;box-sizing:border-box;border-bottom:2px solid var(--cu-line);color:var(--cu-panel-text);font-size:23px;line-height:1.3; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_button_bar .inp_btn_action { flex:1.8 1 0;width:auto;min-width:120px;min-height:54px;padding:8px;box-sizing:border-box;border:1px solid var(--cu-line);border-radius:8px;background-color:var(--cu-accent);color:var(--cu-ink);font-size:22px;line-height:1.3;white-space:normal; }
+
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_button_bar .inp_button:hover,
+html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_button_bar .inp_btn_action:hover { background-color:var(--cu-hover);color:var(--cu-panel-text); }
+
+@media (max-width: 1700px) {
+  html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .option-caption { flex-basis:34%;min-width:180px;font-size:28px; }
+  html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .option-input { flex-basis:66%; }
+  html[data-comfort-enabled="true"][data-comfort-context="main"] #settings .settings-background .inp_segmented_control > .segmented-option { font-size:24px; }
+}
 /* Service fields keep the same surface and sizing as the rest of Settings. */
 #comfort-translation .cu-service-field input,
 #comfort-translation .cu-credential input { width:100%;box-sizing:border-box;min-height:76px;padding:16px 20px;font-family:inherit;font-size:32px;line-height:1.4;color:var(--cu-text);background-color:var(--cu-panel);border:2px solid var(--cu-line);border-radius:10px; }
@@ -1643,11 +1755,17 @@ html[data-comfort-enabled="true"][data-comfort-context="hud"][data-comfort-hud-s
 html[data-comfort-enabled="true"][data-comfort-context="hud"] .cu-hud-mic-symbol { display:block;position:relative;flex:none;width:var(--cu-hud-glyph);height:var(--cu-hud-glyph); }
 html[data-comfort-enabled="true"][data-comfort-context="hud"] .cu-hud-mic-icon,
 html[data-comfort-enabled="true"][data-comfort-context="hud"] .cu-hud-mic-previous { display:block;position:absolute;left:0;top:0;width:100%;height:100%; }
+html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone .cu-main-mic-icon i,
 html[data-comfort-enabled="true"][data-comfort-context="hud"] .cu-hud-mic-symbol i { display:block;position:absolute;box-sizing:border-box;font-style:normal; }
+html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone .cu-mic-capsule,
 html[data-comfort-enabled="true"][data-comfort-context="hud"] .cu-mic-capsule { left:35%;top:7%;width:30%;height:51%;border:var(--cu-hud-stroke) solid var(--cu-text);border-radius:48%; }
+html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone .cu-mic-cradle,
 html[data-comfort-enabled="true"][data-comfort-context="hud"] .cu-mic-cradle { left:22%;top:38%;width:56%;height:39%;border:var(--cu-hud-stroke) solid var(--cu-text);border-top-width:0;border-radius:0 0 50% 50%; }
+html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone .cu-mic-stem,
 html[data-comfort-enabled="true"][data-comfort-context="hud"] .cu-mic-stem { left:48%;top:75%;width:var(--cu-hud-stroke);height:16%;background-color:var(--cu-text); }
+html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone .cu-mic-foot,
 html[data-comfort-enabled="true"][data-comfort-context="hud"] .cu-mic-foot { left:34%;top:89%;width:32%;height:var(--cu-hud-stroke);border-radius:2px;background-color:var(--cu-text); }
+html[data-comfort-enabled="true"][data-comfort-context="main"] #comfort-microphone .cu-mic-slash,
 html[data-comfort-enabled="true"][data-comfort-context="hud"] .cu-hud-mic-symbol .cu-mic-slash { display:none;left:11%;top:7%;width:117%;height:var(--cu-hud-stroke);border-radius:2px;transform:rotate(45deg);transform-origin:left top;background-color:var(--cu-text); }
 html[data-comfort-enabled="true"][data-comfort-context="hud"] .cu-hud-mic-symbol .cu-mic-tts { display:none;left:68%;top:0;width:30%;height:32%;font-size:var(--cu-hud-label);line-height:1;text-align:center;font-weight:600;border:var(--cu-hud-stroke) solid var(--cu-text);border-radius:3px;color:var(--cu-text);background-color:var(--cu-bg); }
 html[data-comfort-enabled="true"][data-comfort-context="hud"] .cu-hud-mic-label { flex:none;max-width:92%;font-size:var(--cu-hud-label);line-height:1.25;font-weight:600;white-space:normal;text-align:center; }

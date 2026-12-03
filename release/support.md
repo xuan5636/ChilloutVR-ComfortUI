@@ -2,13 +2,13 @@
 
 [GitHub Issues](https://github.com/xuan5636/ChilloutVR-ComfortUI/issues) · [a201912_2@qq.com](mailto:a201912_2@qq.com) · [Discord / 私信作者](https://discord.com/users/1451651313183096843)
 
-When reporting a problem, please include your mod/game versions, PC or VR mode, steps to reproduce, and a screenshot if possible. 反馈问题时，请附上模组与游戏版本、PC / VR 模式、复现步骤，以及方便提供的截图。
+These are historical contact links. The project is no longer maintained and support is no longer provided. 以上为历史联系渠道。项目已停止维护，不再提供技术支持。
 
 ## Support & follow / 支持作者与关注动态
 
-I'm a 14-year-old student developing and maintaining Comfort UI. If you find the mod helpful, you're welcome to support its development. Sponsorship is entirely optional; reporting issues, following my channel, or starring the project also means a lot.
+Thanks to everyone who used and supported Comfort UI. Any contribution below is an optional thank-you and does not fund future updates.
 
-我是一名14岁的学生，正在开发和维护 Comfort UI。如果这个模组对你有帮助，欢迎自愿支持后续开发。赞助完全自愿；反馈问题、关注频道或为项目点一个 Star，也都是对我的支持。
+感谢使用和支持 Comfort UI 的朋友。下方赞助完全自愿，仅用于表达感谢，不代表未来会继续开发。
 
 | 微信赞助 / WeChat sponsorship | YouTube / 关注频道 |
 | :---: | :---: |

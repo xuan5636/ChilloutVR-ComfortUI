@@ -23,6 +23,8 @@
     <Reference Include="UnityEngine.UI"><HintPath>$(GameDir)\ChilloutVR_Data\Managed\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UIModule"><HintPath>$(GameDir)\ChilloutVR_Data\Managed\UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(GameDir)\ChilloutVR_Data\Managed\UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UnityWebRequestModule"><HintPath>$(GameDir)\ChilloutVR_Data\Managed\UnityEngine.UnityWebRequestModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UnityWebRequestAudioModule"><HintPath>$(GameDir)\ChilloutVR_Data\Managed\UnityEngine.UnityWebRequestAudioModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(GameDir)\ChilloutVR_Data\Managed\UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(GameDir)\ChilloutVR_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(GameDir)\ChilloutVR_Data\Managed\UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
@@ -37,8 +39,10 @@
     <EmbeddedResource Include="..\assets\camera-zh.json" LogicalName="ComfortUI.camera-zh.json" />
     <EmbeddedResource Include="..\assets\locales.json" LogicalName="ComfortUI.locales.json" />
     <EmbeddedResource Include="..\assets\native-bridge.js" LogicalName="ComfortUI.native-bridge.js" />
+    <EmbeddedResource Include="..\assets\easter67.js" LogicalName="ComfortUI.easter67.js" />
     <EmbeddedResource Include="..\assets\keyboard-core.js" LogicalName="ComfortUI.keyboard-core.js" />
     <EmbeddedResource Include="..\assets\keyboard-data.js" LogicalName="ComfortUI.keyboard-data.js" />
+    <EmbeddedResource Include="..\assets\keyboard-layout-bridge.js" LogicalName="ComfortUI.keyboard-layout-bridge.js" />
     <EmbeddedResource Include="..\assets\keyboard.js" LogicalName="ComfortUI.keyboard.js" />
   </ItemGroup>
   <Target Name="ValidateGameDir" BeforeTargets="ResolveReferences">
